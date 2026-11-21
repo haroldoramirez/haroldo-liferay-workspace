@@ -1,14 +1,13 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { CadastroFormComponent } from './components/cadastro-form/cadastro-form.component';
 
 @Component({
 	selector: 'app-start-portlet',
 	standalone: true,
-	imports: [CommonModule, FormsModule],
+	imports: [CadastroFormComponent],
 	template: `
 		<div class="portlet-body">
-			<h2>Angular 21 (Zoneless) rodando no Liferay 7.4!</h2>
+			<app-cadastro-form></app-cadastro-form>
 		</div>
 	`
 })

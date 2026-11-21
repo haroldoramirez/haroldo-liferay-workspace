@@ -7,4 +7,6 @@ public class AngularLiferayStartPortletKeys {
 
 	public static final String AngularLiferayStartPortlet = "angularliferaystartportlet";
 
+	public static final String RESOURCE_SALVAR_CADASTRO = "/cadastro/salvar";
+
 }
