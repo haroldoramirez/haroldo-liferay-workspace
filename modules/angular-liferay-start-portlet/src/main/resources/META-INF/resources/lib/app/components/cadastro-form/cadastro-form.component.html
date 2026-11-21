@@ -91,46 +91,26 @@
 				<label for="estado" class="form-label">
 					Estado <span class="required">*</span>
 				</label>
-				<div
-					class="select-loader-wrapper"
-					[class.is-loading]="carregandoEstados()"
+				<select
+					id="estado"
+					formControlName="estado"
+					class="form-control"
+					[class.is-invalid]="campoInvalido('estado')"
+					[attr.disabled]="carregandoEstados() ? '' : null"
 				>
-					<select
-						id="estado"
-						formControlName="estado"
-						class="form-control"
-						[class.is-invalid]="campoInvalido('estado')"
-						[class.select-loading]="carregandoEstados()"
-						[attr.disabled]="carregandoEstados() ? '' : null"
-						[attr.aria-busy]="carregandoEstados()"
-					>
-						@if (carregandoEstados()) {
-							<option value="">Carregando estados...</option>
-						} @else if (erroEstados()) {
-							<option value="">Erro ao carregar estados</option>
-						} @else {
-							<option value="">Selecione um estado</option>
-							@for (estado of estados(); track estado.sigla) {
-								<option [value]="estado.sigla">
-									{{ estado.nome }} ({{ estado.sigla }})
-								</option>
-							}
-						}
-					</select>
 					@if (carregandoEstados()) {
-						<span class="select-spinner" aria-hidden="true"></span>
+						<option value="">Carregando estados...</option>
+					} @else if (erroEstados()) {
+						<option value="">Erro ao carregar estados</option>
+					} @else {
+						<option value="">Selecione um estado</option>
+						@for (estado of estados(); track estado.sigla) {
+							<option [value]="estado.sigla">
+								{{ estado.nome }} ({{ estado.sigla }})
+							</option>
+						}
 					}
-				</div>
-				@if (carregandoEstados()) {
-					<div class="estados-loading-hint" role="status" aria-live="polite">
-						<span class="loading-dots" aria-hidden="true">
-							<span></span>
-							<span></span>
-							<span></span>
-						</span>
-						<span>Buscando estados brasileiros...</span>
-					</div>
-				}
+				</select>
 				@if (obterErroCampo('estado'); as erro) {
 					<span class="error-feedback">{{ erro }}</span>
 				}
@@ -139,17 +119,7 @@
 
 		@if (erroEstados(); as erroApiEstados) {
 			<div class="alert alert-danger alert-estados" role="alert">
-				<div class="alert-estados-content">
-					<strong>Erro ao carregar Estados:</strong> {{ erroApiEstados }}
-				</div>
-				<button
-					type="button"
-					class="btn btn-retry"
-					(click)="carregarEstados()"
-					[disabled]="carregandoEstados()"
-				>
-					Tentar novamente
-				</button>
+				<strong>Erro ao carregar Estados:</strong> {{ erroApiEstados }}
 			</div>
 		}
 
@@ -195,13 +165,13 @@
 	}
 </div>
 
-@if (enviando()) {
+@if (enviando() || carregandoEstados()) {
 	<div
 		class="fullscreen-loader-overlay"
 		role="status"
 		aria-live="assertive"
 		aria-busy="true"
-		aria-label="Enviando dados do cadastro"
+		[attr.aria-label]="enviando() ? 'Enviando dados do cadastro' : 'Carregando estados brasileiros'"
 	>
 		<div class="fullscreen-loader-box">
 			<div class="loader-rings" aria-hidden="true">
@@ -209,10 +179,17 @@
 				<span class="loader-ring loader-ring-inner"></span>
 				<span class="loader-core"></span>
 			</div>
-			<h3 class="loader-title">Enviando cadastro...</h3>
-			<p class="loader-subtitle">
-				Aguarde enquanto processamos seus dados no servidor Liferay.
-			</p>
+			@if (enviando()) {
+				<h3 class="loader-title">Enviando cadastro...</h3>
+				<p class="loader-subtitle">
+					Aguarde enquanto processamos seus dados no servidor Liferay.
+				</p>
+			} @else {
+				<h3 class="loader-title">Carregando estados...</h3>
+				<p class="loader-subtitle">
+					Aguarde enquanto buscamos os estados brasileiros no servidor Liferay.
+				</p>
+			}
 			<div class="loader-progress-track" aria-hidden="true">
 				<div class="loader-progress-bar"></div>
 			</div>

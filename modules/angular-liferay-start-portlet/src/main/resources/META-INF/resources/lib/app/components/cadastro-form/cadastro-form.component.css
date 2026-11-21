@@ -80,73 +80,6 @@
 	background-color: #fff6f6;
 }
 
-.select-loader-wrapper {
-	position: relative;
-	display: flex;
-	align-items: center;
-}
-
-.form-control.select-loading {
-	padding-right: 38px;
-	color: #5b6b8c;
-	border-color: #80acff;
-	background: linear-gradient(
-		100deg,
-		#eef3ff 25%,
-		#ffffff 45%,
-		#eef3ff 65%
-	);
-	background-size: 220% 100%;
-	animation: selectShimmer 1.15s ease-in-out infinite;
-	appearance: none;
-	-webkit-appearance: none;
-	cursor: wait;
-}
-
-.select-spinner {
-	position: absolute;
-	right: 12px;
-	width: 16px;
-	height: 16px;
-	border-radius: 50%;
-	border: 2.5px solid rgba(11, 95, 255, 0.2);
-	border-top-color: #0b5fff;
-	animation: spinClockwise 0.75s linear infinite;
-	pointer-events: none;
-}
-
-.estados-loading-hint {
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
-	font-size: 0.8rem;
-	font-weight: 500;
-	color: #0b5fff;
-	animation: overlayFadeIn 0.2s ease-out;
-}
-
-.loading-dots {
-	display: inline-flex;
-	align-items: center;
-	gap: 3px;
-}
-
-.loading-dots span {
-	width: 5px;
-	height: 5px;
-	border-radius: 50%;
-	background-color: #0b5fff;
-	animation: dotBounce 1s ease-in-out infinite;
-}
-
-.loading-dots span:nth-child(2) {
-	animation-delay: 0.16s;
-}
-
-.loading-dots span:nth-child(3) {
-	animation-delay: 0.32s;
-}
-
 .error-feedback {
 	font-size: 0.8rem;
 	color: #da1414;
@@ -213,27 +146,6 @@
 
 .alert-estados {
 	margin-top: 0;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 12px;
-	flex-wrap: wrap;
-}
-
-.alert-estados-content {
-	flex: 1 1 240px;
-}
-
-.btn-retry {
-	padding: 6px 12px;
-	font-size: 0.85rem;
-	background-color: #ffffff;
-	color: #a60f0f;
-	border: 1px solid #da1414;
-}
-
-.btn-retry:hover:not(:disabled) {
-	background-color: #fbe1e1;
 }
 
 .response-summary {
@@ -397,25 +309,5 @@
 	}
 	100% {
 		transform: translateX(250%);
-	}
-}
-
-@keyframes selectShimmer {
-	0% {
-		background-position: 100% 0;
-	}
-	100% {
-		background-position: -100% 0;
-	}
-}
-
-@keyframes dotBounce {
-	0%, 80%, 100% {
-		transform: translateY(0);
-		opacity: 0.4;
-	}
-	40% {
-		transform: translateY(-4px);
-		opacity: 1;
 	}
 }
