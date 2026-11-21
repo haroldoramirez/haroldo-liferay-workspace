@@ -17,18 +17,20 @@ public class CadastroDTO implements Serializable {
 	private String telefone;
 	private String cpfCnpj;
 	private String dataNascimento;
+	private String estado;
 
 	public CadastroDTO() {
 	}
 
 	public CadastroDTO(
 		String nomeRazaoSocial, String telefone, String cpfCnpj,
-		String dataNascimento) {
+		String dataNascimento, String estado) {
 
 		this.nomeRazaoSocial = nomeRazaoSocial;
 		this.telefone = telefone;
 		this.cpfCnpj = cpfCnpj;
 		this.dataNascimento = dataNascimento;
+		this.estado = estado;
 	}
 
 	public static CadastroDTO fromJSONObject(JSONObject jsonObject) {
@@ -42,6 +44,7 @@ public class CadastroDTO implements Serializable {
 		dto.setTelefone(jsonObject.getString("telefone", "").replaceAll("\\D", ""));
 		dto.setCpfCnpj(jsonObject.getString("cpfCnpj", "").replaceAll("\\D", ""));
 		dto.setDataNascimento(jsonObject.getString("dataNascimento", "").trim());
+		dto.setEstado(jsonObject.getString("estado", "").trim().toUpperCase());
 
 		return dto;
 	}
@@ -53,6 +56,7 @@ public class CadastroDTO implements Serializable {
 		jsonObject.put("telefone", telefone);
 		jsonObject.put("cpfCnpj", cpfCnpj);
 		jsonObject.put("dataNascimento", dataNascimento);
+		jsonObject.put("estado", estado);
 
 		return jsonObject;
 	}
@@ -89,6 +93,14 @@ public class CadastroDTO implements Serializable {
 		this.dataNascimento = dataNascimento;
 	}
 
+	public String getEstado() {
+		return estado;
+	}
+
+	public void setEstado(String estado) {
+		this.estado = estado;
+	}
+
 	@Override
 	public String toString() {
 		return "CadastroDTO{" +
@@ -96,6 +108,7 @@ public class CadastroDTO implements Serializable {
 			", telefone='" + telefone + '\'' +
 			", cpfCnpj='" + cpfCnpj + '\'' +
 			", dataNascimento='" + dataNascimento + '\'' +
+			", estado='" + estado + '\'' +
 			'}';
 	}
 

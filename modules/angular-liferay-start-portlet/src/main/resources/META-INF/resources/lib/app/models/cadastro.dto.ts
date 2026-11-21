@@ -1,8 +1,21 @@
+export interface EstadoDTO {
+	id: number;
+	sigla: string;
+	nome: string;
+}
+
+export interface EstadosResponseDTO {
+	success: boolean;
+	message: string;
+	estados?: EstadoDTO[];
+}
+
 export interface CadastroDTO {
 	nomeRazaoSocial: string;
 	telefone: string;
 	cpfCnpj: string;
 	dataNascimento: string;
+	estado: string;
 }
 
 export interface CadastroResponseDTO {
@@ -14,5 +27,6 @@ export interface CadastroResponseDTO {
 
 export interface PortletConfig {
 	salvarCadastroUrl: string;
+	obterEstadosUrl: string;
 	portletNamespace: string;
 }

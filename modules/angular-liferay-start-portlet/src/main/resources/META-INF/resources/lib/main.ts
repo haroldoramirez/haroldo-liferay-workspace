@@ -23,6 +23,10 @@ async function mountAngularApp(config?: Partial<PortletConfig>) {
 			config?.salvarCadastroUrl ||
 			hostElement.getAttribute('data-salvar-cadastro-url') ||
 			'',
+		obterEstadosUrl:
+			config?.obterEstadosUrl ||
+			hostElement.getAttribute('data-obter-estados-url') ||
+			'',
 		portletNamespace:
 			config?.portletNamespace ||
 			hostElement.getAttribute('data-portlet-namespace') ||

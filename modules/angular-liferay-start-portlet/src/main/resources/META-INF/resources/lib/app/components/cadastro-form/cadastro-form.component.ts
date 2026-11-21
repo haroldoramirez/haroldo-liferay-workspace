@@ -1,7 +1,12 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CadastroDTO, CadastroResponseDTO } from '../../models/cadastro.dto';
+import {
+	CadastroDTO,
+	CadastroResponseDTO,
+	EstadoDTO,
+	EstadosResponseDTO
+} from '../../models/cadastro.dto';
 import { CadastroService } from '../../services/cadastro.service';
 import {
 	apenasDigitos,
@@ -20,7 +25,7 @@ import {
 	templateUrl: './cadastro-form.component.html',
 	styleUrl: './cadastro-form.component.css'
 })
-export class CadastroFormComponent {
+export class CadastroFormComponent implements OnInit {
 	private readonly fb = inject(FormBuilder);
 	private readonly cadastroService = inject(CadastroService);
 
@@ -30,12 +35,53 @@ export class CadastroFormComponent {
 	readonly dadosRetornados = signal<CadastroDTO | null>(null);
 	readonly dataMaxima = new Date().toISOString().split('T')[0];
 
+	readonly estados = signal<EstadoDTO[]>([]);
+	readonly carregandoEstados = signal(false);
+	readonly erroEstados = signal<string | null>(null);
+
 	readonly form = this.fb.nonNullable.group({
 		nomeRazaoSocial: ['', [Validators.required, nomeRazaoSocialValidator()]],
 		telefone: ['', [Validators.required, telefoneValidator()]],
 		cpfCnpj: ['', [Validators.required, cpfCnpjValidator()]],
-		dataNascimento: ['', [Validators.required, dataNascimentoValidator()]]
+		dataNascimento: ['', [Validators.required, dataNascimentoValidator()]],
+		estado: ['', [Validators.required]]
 	});
+
+	ngOnInit(): void {
+		this.carregarEstados();
+	}
+
+	carregarEstados(): void {
+		this.carregandoEstados.set(true);
+		this.erroEstados.set(null);
+
+		this.cadastroService.obterEstados().subscribe({
+			next: (response: EstadosResponseDTO) => {
+				this.carregandoEstados.set(false);
+				if (response.success && Array.isArray(response.estados)) {
+					this.estados.set(response.estados);
+				} else {
+					this.estados.set([]);
+					this.erroEstados.set(
+						response.message ||
+							'Não foi possível carregar a lista de estados brasileiros.'
+					);
+				}
+			},
+			error: (err: HttpErrorResponse | Error) => {
+				this.carregandoEstados.set(false);
+				this.estados.set([]);
+				if (err instanceof HttpErrorResponse && err.error?.message) {
+					this.erroEstados.set(err.error.message);
+				} else {
+					this.erroEstados.set(
+						err.message ||
+							'Erro ao acessar o serviço de estados brasileiros.'
+					);
+				}
+			}
+		});
+	}
 
 	onTelefoneInput(event: Event): void {
 		const input = event.target as HTMLInputElement;
@@ -116,7 +162,8 @@ export class CadastroFormComponent {
 			nomeRazaoSocial: raw.nomeRazaoSocial.trim(),
 			telefone: apenasDigitos(raw.telefone),
 			cpfCnpj: apenasDigitos(raw.cpfCnpj),
-			dataNascimento: raw.dataNascimento
+			dataNascimento: raw.dataNascimento,
+			estado: raw.estado
 		};
 
 		this.enviando.set(true);

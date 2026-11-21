@@ -1,9 +1,11 @@
 <%@ include file="/init.jsp" %>
 
 <portlet:resourceURL id="/cadastro/salvar" var="salvarCadastroURL" />
+<portlet:resourceURL id="/cadastro/estados" var="obterEstadosURL" />
 
 <app-start-portlet
 	data-salvar-cadastro-url="<%= salvarCadastroURL %>"
+	data-obter-estados-url="<%= obterEstadosURL %>"
 	data-portlet-namespace="<portlet:namespace />">
 </app-start-portlet>
 

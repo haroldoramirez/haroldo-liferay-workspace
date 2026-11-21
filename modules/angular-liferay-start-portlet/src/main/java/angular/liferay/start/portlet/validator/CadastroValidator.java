@@ -8,11 +8,17 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Validação de regras de negócio no backend para os dados recebidos no CadastroDTO.
  */
 public class CadastroValidator {
+
+	private static final Set<String> _UFS_VALIDAS = Set.of(
+		"AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT",
+		"MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO",
+		"RR", "SC", "SP", "SE", "TO");
 
 	private CadastroValidator() {
 	}
@@ -97,6 +103,14 @@ public class CadastroValidator {
 					"dataNascimento",
 					"Data de nascimento inválida. Use o formato YYYY-MM-DD.");
 			}
+		}
+
+		String estado = dto.getEstado();
+		if (Validator.isBlank(estado)) {
+			errors.put("estado", "Estado é obrigatório.");
+		}
+		else if (!_UFS_VALIDAS.contains(estado.trim().toUpperCase())) {
+			errors.put("estado", "Selecione um estado brasileiro válido.");
 		}
 
 		return errors;

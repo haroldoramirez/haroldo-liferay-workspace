@@ -9,4 +9,6 @@ public class AngularLiferayStartPortletKeys {
 
 	public static final String RESOURCE_SALVAR_CADASTRO = "/cadastro/salvar";
 
+	public static final String RESOURCE_OBTER_ESTADOS = "/cadastro/estados";
+
 }

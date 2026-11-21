@@ -69,22 +69,89 @@
 			</div>
 		</div>
 
-		<div class="form-group">
-			<label for="dataNascimento" class="form-label">
-				Data de Nascimento <span class="required">*</span>
-			</label>
-			<input
-				id="dataNascimento"
-				type="date"
-				formControlName="dataNascimento"
-				class="form-control"
-				[class.is-invalid]="campoInvalido('dataNascimento')"
-				[max]="dataMaxima"
-			/>
-			@if (obterErroCampo('dataNascimento'); as erro) {
-				<span class="error-feedback">{{ erro }}</span>
-			}
+		<div class="form-row">
+			<div class="form-group">
+				<label for="dataNascimento" class="form-label">
+					Data de Nascimento <span class="required">*</span>
+				</label>
+				<input
+					id="dataNascimento"
+					type="date"
+					formControlName="dataNascimento"
+					class="form-control"
+					[class.is-invalid]="campoInvalido('dataNascimento')"
+					[max]="dataMaxima"
+				/>
+				@if (obterErroCampo('dataNascimento'); as erro) {
+					<span class="error-feedback">{{ erro }}</span>
+				}
+			</div>
+
+			<div class="form-group">
+				<label for="estado" class="form-label">
+					Estado <span class="required">*</span>
+				</label>
+				<div
+					class="select-loader-wrapper"
+					[class.is-loading]="carregandoEstados()"
+				>
+					<select
+						id="estado"
+						formControlName="estado"
+						class="form-control"
+						[class.is-invalid]="campoInvalido('estado')"
+						[class.select-loading]="carregandoEstados()"
+						[attr.disabled]="carregandoEstados() ? '' : null"
+						[attr.aria-busy]="carregandoEstados()"
+					>
+						@if (carregandoEstados()) {
+							<option value="">Carregando estados...</option>
+						} @else if (erroEstados()) {
+							<option value="">Erro ao carregar estados</option>
+						} @else {
+							<option value="">Selecione um estado</option>
+							@for (estado of estados(); track estado.sigla) {
+								<option [value]="estado.sigla">
+									{{ estado.nome }} ({{ estado.sigla }})
+								</option>
+							}
+						}
+					</select>
+					@if (carregandoEstados()) {
+						<span class="select-spinner" aria-hidden="true"></span>
+					}
+				</div>
+				@if (carregandoEstados()) {
+					<div class="estados-loading-hint" role="status" aria-live="polite">
+						<span class="loading-dots" aria-hidden="true">
+							<span></span>
+							<span></span>
+							<span></span>
+						</span>
+						<span>Buscando estados brasileiros...</span>
+					</div>
+				}
+				@if (obterErroCampo('estado'); as erro) {
+					<span class="error-feedback">{{ erro }}</span>
+				}
+			</div>
 		</div>
+
+		@if (erroEstados(); as erroApiEstados) {
+			<div class="alert alert-danger alert-estados" role="alert">
+				<div class="alert-estados-content">
+					<strong>Erro ao carregar Estados:</strong> {{ erroApiEstados }}
+				</div>
+				<button
+					type="button"
+					class="btn btn-retry"
+					(click)="carregarEstados()"
+					[disabled]="carregandoEstados()"
+				>
+					Tentar novamente
+				</button>
+			</div>
+		}
 
 		<div class="form-actions">
 			<button type="submit" class="btn btn-primary" [disabled]="enviando()">
@@ -115,6 +182,7 @@
 					<li><strong>CPF / CNPJ:</strong> {{ dados.cpfCnpj }}</li>
 					<li><strong>Telefone:</strong> {{ dados.telefone }}</li>
 					<li><strong>Data de Nascimento:</strong> {{ dados.dataNascimento }}</li>
+					<li><strong>Estado:</strong> {{ dados.estado }}</li>
 				</ul>
 			}
 		</div>
