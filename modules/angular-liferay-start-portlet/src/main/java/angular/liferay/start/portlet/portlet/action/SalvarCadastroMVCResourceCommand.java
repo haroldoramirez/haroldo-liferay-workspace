@@ -29,62 +29,55 @@ import org.osgi.service.component.annotations.Component;
  * ResourceCommand responsável por receber o CadastroDTO enviado pelo front-end
  * Angular 21, validar os campos no backend e retornar uma resposta JSON.
  */
-@Component(
-	immediate = true,
-	property = {
-		"javax.portlet.name=" + AngularLiferayStartPortletKeys.AngularLiferayStartPortlet,
-		"mvc.command.name=" + AngularLiferayStartPortletKeys.RESOURCE_SALVAR_CADASTRO
-	},
+@Component(immediate = true, property = {
+	"javax.portlet.name=" + AngularLiferayStartPortletKeys.AngularLiferayStartPortlet, 
+	"mvc.command.name=" + AngularLiferayStartPortletKeys.RESOURCE_SALVAR_CADASTRO }, 
 	service = MVCResourceCommand.class
 )
 public class SalvarCadastroMVCResourceCommand extends BaseMVCResourceCommand {
 
 	@Override
-	protected void doServeResource(
-			ResourceRequest resourceRequest, ResourceResponse resourceResponse)
-		throws Exception {
+	protected void doServeResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse) throws Exception {
 
 		JSONObject responseJSON = JSONFactoryUtil.createJSONObject();
 
 		try {
-			String payload = StringUtil.read(
-				resourceRequest.getPortletInputStream());
+
+			Thread.sleep(_SIMULATED_DELAY_MS);
+
+			String payload = StringUtil.read(resourceRequest.getPortletInputStream());
 
 			if (Validator.isBlank(payload)) {
-				payload = StringUtil.read(
-					PortalUtil.getHttpServletRequest(resourceRequest)
-						.getInputStream());
+				
+				payload = StringUtil.read(PortalUtil.getHttpServletRequest(resourceRequest).getInputStream());
+				
 			}
 
 			if (Validator.isBlank(payload)) {
-				writeJsonResponse(
-					resourceResponse, HttpServletResponse.SC_BAD_REQUEST,
-					buildErrorResponse(
-						"Corpo da requisição vazio. Envie o JSON do cadastro.",
-						null));
+				
+				writeJsonResponse(resourceResponse, HttpServletResponse.SC_BAD_REQUEST, buildErrorResponse("Corpo da requisição vazio. Envie o JSON do cadastro.", null));
 				return;
+				
 			}
 
 			JSONObject requestJSON = JSONFactoryUtil.createJSONObject(payload);
 			CadastroDTO cadastroDTO = CadastroDTO.fromJSONObject(requestJSON);
 
-			Map<String, String> validationErrors = CadastroValidator.validate(
-				cadastroDTO);
+			Map<String, String> validationErrors = CadastroValidator.validate(cadastroDTO);
 
 			if (!validationErrors.isEmpty()) {
+				
 				JSONObject errorsJSON = JSONFactoryUtil.createJSONObject();
-				for (Map.Entry<String, String> entry :
-						validationErrors.entrySet()) {
+				
+				for (Map.Entry<String, String> entry : validationErrors.entrySet()) {
 
 					errorsJSON.put(entry.getKey(), entry.getValue());
 				}
 
-				writeJsonResponse(
-					resourceResponse, HttpServletResponse.SC_BAD_REQUEST,
-					buildErrorResponse(
-						"Existem campos inválidos no cadastro enviado.",
-						errorsJSON));
+				writeJsonResponse(resourceResponse, HttpServletResponse.SC_BAD_REQUEST, buildErrorResponse("Existem campos inválidos no cadastro enviado.", errorsJSON));
+				
 				return;
+				
 			}
 
 			if (_log.isInfoEnabled()) {
@@ -92,28 +85,27 @@ public class SalvarCadastroMVCResourceCommand extends BaseMVCResourceCommand {
 			}
 
 			responseJSON.put("success", true);
-			responseJSON.put(
-				"message",
-				"Cadastro recebido e validado com sucesso no backend Liferay!");
+			responseJSON.put("message", "Cadastro recebido e validado com sucesso no backend Liferay!");
 			responseJSON.put("dados", cadastroDTO.toJSONObject());
 
-			writeJsonResponse(
-				resourceResponse, HttpServletResponse.SC_OK, responseJSON);
+			writeJsonResponse(resourceResponse, HttpServletResponse.SC_OK, responseJSON);
+			
+		} catch (InterruptedException interruptedException) {
+			
+			Thread.currentThread().interrupt();
+			_log.error("Requisição interrompida durante o delay do ResourceCommand /cadastro/salvar", interruptedException);
+			writeJsonResponse(resourceResponse, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, buildErrorResponse("Processamento interrompido no servidor.", null));
+			
+		} catch (Exception exception) {
+			
+			_log.error("Erro ao processar requisição do ResourceCommand /cadastro/salvar", exception);
+			writeJsonResponse(resourceResponse, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, buildErrorResponse("Erro interno ao processar o cadastro no servidor.", null));
+			
 		}
-		catch (Exception exception) {
-			_log.error(
-				"Erro ao processar requisição do ResourceCommand /cadastro/salvar",
-				exception);
-
-			writeJsonResponse(
-				resourceResponse, HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-				buildErrorResponse(
-					"Erro interno ao processar o cadastro no servidor.", null));
-		}
+		
 	}
 
-	private JSONObject buildErrorResponse(
-		String message, JSONObject errorsJSON) {
+	private JSONObject buildErrorResponse(String message, JSONObject errorsJSON) {
 
 		JSONObject jsonObject = JSONFactoryUtil.createJSONObject();
 
@@ -125,24 +117,23 @@ public class SalvarCadastroMVCResourceCommand extends BaseMVCResourceCommand {
 		}
 
 		return jsonObject;
+		
 	}
 
-	private void writeJsonResponse(
-			ResourceResponse resourceResponse, int statusCode,
-			JSONObject jsonObject)
-		throws IOException {
+	private void writeJsonResponse(ResourceResponse resourceResponse, int statusCode, JSONObject jsonObject) throws IOException {
 
-		resourceResponse.setProperty(
-			ResourceResponse.HTTP_STATUS_CODE, String.valueOf(statusCode));
+		resourceResponse.setProperty(ResourceResponse.HTTP_STATUS_CODE, String.valueOf(statusCode));
 		resourceResponse.setContentType(ContentTypes.APPLICATION_JSON);
 		resourceResponse.setCharacterEncoding("UTF-8");
 
 		PrintWriter writer = resourceResponse.getWriter();
 		writer.write(jsonObject.toString());
 		writer.flush();
+		
 	}
 
-	private static final Log _log = LogFactoryUtil.getLog(
-		SalvarCadastroMVCResourceCommand.class);
+	private static final long _SIMULATED_DELAY_MS = 3000L;
+
+	private static final Log _log = LogFactoryUtil.getLog(SalvarCadastroMVCResourceCommand.class);
 
 }

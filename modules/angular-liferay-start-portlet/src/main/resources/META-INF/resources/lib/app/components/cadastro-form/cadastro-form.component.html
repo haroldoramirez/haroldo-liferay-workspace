@@ -126,3 +126,28 @@
 		</div>
 	}
 </div>
+
+@if (enviando()) {
+	<div
+		class="fullscreen-loader-overlay"
+		role="status"
+		aria-live="assertive"
+		aria-busy="true"
+		aria-label="Enviando dados do cadastro"
+	>
+		<div class="fullscreen-loader-box">
+			<div class="loader-rings" aria-hidden="true">
+				<span class="loader-ring loader-ring-outer"></span>
+				<span class="loader-ring loader-ring-inner"></span>
+				<span class="loader-core"></span>
+			</div>
+			<h3 class="loader-title">Enviando cadastro...</h3>
+			<p class="loader-subtitle">
+				Aguarde enquanto processamos seus dados no servidor Liferay.
+			</p>
+			<div class="loader-progress-track" aria-hidden="true">
+				<div class="loader-progress-bar"></div>
+			</div>
+		</div>
+	</div>
+}
