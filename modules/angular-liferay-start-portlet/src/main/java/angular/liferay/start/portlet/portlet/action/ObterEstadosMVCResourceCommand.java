@@ -50,11 +50,12 @@ public class ObterEstadosMVCResourceCommand extends BaseMVCResourceCommand {
 		HttpURLConnection connection = null;
 
 		try {
-			Thread.sleep(_SIMULATED_DELAY_MS);
+			long delayMs = getDelayMs();
+			if (delayMs > 0) {
+				Thread.sleep(delayMs);
+			}
 
-			connection = (HttpURLConnection)URI.create(_IBGE_ESTADOS_URL)
-				.toURL()
-				.openConnection();
+			connection = openConnection(getIbgeEstadosUrl());
 
 			connection.setRequestMethod("GET");
 			connection.setConnectTimeout(_CONNECT_TIMEOUT_MS);
@@ -193,6 +194,18 @@ public class ObterEstadosMVCResourceCommand extends BaseMVCResourceCommand {
 		PrintWriter writer = resourceResponse.getWriter();
 		writer.write(jsonObject.toString());
 		writer.flush();
+	}
+
+	protected long getDelayMs() {
+		return _SIMULATED_DELAY_MS;
+	}
+
+	protected String getIbgeEstadosUrl() {
+		return _IBGE_ESTADOS_URL;
+	}
+
+	protected HttpURLConnection openConnection(String url) throws IOException {
+		return (HttpURLConnection)URI.create(url).toURL().openConnection();
 	}
 
 	private static final int _CONNECT_TIMEOUT_MS = 10000;

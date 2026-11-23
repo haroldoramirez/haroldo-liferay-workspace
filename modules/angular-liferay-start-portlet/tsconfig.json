@@ -15,5 +15,8 @@
 	},
 	"include": [
 		"src/main/resources/META-INF/resources/lib/**/*.ts"
+	],
+	"exclude": [
+		"src/main/resources/META-INF/resources/lib/**/*.spec.ts"
 	]
 }

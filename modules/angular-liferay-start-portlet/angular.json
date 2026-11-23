@@ -29,7 +29,23 @@
 							"optimization": true,
 							"outputHashing": "none",
 							"sourceMap": false
+						},
+						"development": {
+							"optimization": false,
+							"sourceMap": true
 						}
+					},
+					"defaultConfiguration": "production"
+				},
+				"test": {
+					"builder": "@angular/build:unit-test",
+					"options": {
+						"buildTarget": "::development",
+						"tsConfig": "tsconfig.spec.json",
+						"runner": "vitest",
+						"include": [
+							"src/main/resources/META-INF/resources/lib/**/*.spec.ts"
+						]
 					}
 				}
 			}

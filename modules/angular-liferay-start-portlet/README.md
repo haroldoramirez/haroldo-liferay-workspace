@@ -12,6 +12,7 @@ Módulo híbrido desenvolvido para o **Liferay 7.4 CE**, combinando uma interfac
 * **Front-end:** Angular `^21.0.0` (Zoneless + Standalone Components) + TypeScript `~5.9.0` + RxJS `~7.8.1`
 * **Empacotador Front-end:** Angular CLI `^21.0.0` com builder `@angular/build:application` (esbuild / ES Modules)
 * **Node.js (gerenciado via Maven):** `v22.14.0` (`frontend-maven-plugin` `1.15.0`)
+* **Testes Unitários:** Vitest `^5.1.1` + jsdom `^29.1.1` (Angular) e JUnit 5 `5.11.4` + Mockito `5.14.2` (Java)
 * **Empacotamento OSGi:** `bnd-maven-plugin` `7.0.0` (`biz.aQute.bndlib` `7.0.0` + `com.liferay.ant.bnd` `3.2.12`)
 
 ---
@@ -47,7 +48,8 @@ O `liferay-npm-bundler`, o `zone.js` e as dependências legadas foram removidos 
 	"version": "1.3.0",
 	"scripts": {
 		"ng": "ng",
-		"build": "ng build --configuration production"
+		"build": "ng build --configuration production",
+		"test": "ng test --watch=false"
 	},
 	"private": true,
 	"dependencies": {
@@ -65,8 +67,10 @@ O `liferay-npm-bundler`, o `zone.js` e as dependências legadas foram removidos 
 		"@angular/build": "^21.0.0",
 		"@angular/cli": "^21.0.0",
 		"@angular/compiler-cli": "^21.0.0",
+		"jsdom": "^29.1.1",
 		"postcss": "^8.5.3",
-		"typescript": "~5.9.0"
+		"typescript": "~5.9.0",
+		"vitest": "^5.1.1"
 	}
 }
 ```
@@ -90,9 +94,53 @@ O `liferay-npm-bundler`, o `zone.js` e as dependências legadas foram removidos 
 ### 5. Integração com Liferay 7.4 e Navegação SPA (SennaJS)
 Para garantir que a aplicação Angular 21 seja montada corretamente tanto no acesso direto via URL quanto durante a navegação SPA do Liferay (SennaJS):
 
-* **Componente Standalone (`lib/app/app.component.ts`):** Define o componente raiz standalone com seletor `<app-start-portlet>`.
-* **Bootstrap controlado (`lib/main.ts`):** Usa `bootstrapApplication` com `provideZonelessChangeDetection()` e `provideHttpClient()`. Em vez de inicializar automaticamente no carregamento do módulo, expõe a função `window.mountStartPortlet`, que protege contra montagens concorrentes (`isMounting`), destrói instâncias anteriores (`appRef.destroy()`) e limpa o elemento host antes do novo bootstrap.
-* **Carregamento dinâmico no JSP (`view.jsp`):** Declara `<app-start-portlet></app-start-portlet>` e executa um `<script data-senna-track="temporary">` que carrega `<%= request.getContextPath() %>/dist/main.js` via `import()` nativo (ES Module) na primeira visita e chama `window.mountStartPortlet()` a cada navegação.
+* **Componente Standalone (`lib/app/app.component.ts`):** Define o componente raiz standalone com seletor `<app-start-portlet>` contendo o `<router-outlet></router-outlet>`.
+* **Bootstrap controlado (`lib/main.ts`):** Usa `bootstrapApplication` com `provideZonelessChangeDetection()`, `provideHttpClient()`, `provideRouter(appRoutes, withHashLocation())` e `PORTLET_CONFIG`. Em vez de inicializar automaticamente no carregamento do módulo, expõe `window.mountStartPortlet`, que protege contra montagens concorrentes (`isMounting`), destrói instâncias anteriores (`appRef.destroy()`) e limpa o elemento host antes do novo bootstrap.
+* **Carregamento dinâmico no JSP (`view.jsp`):** Gera as `<portlet:resourceURL>` (`/cadastro/salvar` e `/cadastro/estados`), injeta os atributos `data-salvar-cadastro-url`, `data-obter-estados-url` e `data-portlet-namespace` em `<app-start-portlet>` e executa um `<script data-senna-track="temporary">` que carrega `<%= request.getContextPath() %>/dist/main.js` via `import()` nativo (ES Module) e chama `window.mountStartPortlet()` a cada navegação.
+
+---
+
+## 🧭 Roteamento Interno no Angular (`HashLocationStrategy`)
+
+Para permitir navegação entre múltiplas telas dentro do portlet sem conflitar com as Friendly URLs do Liferay nem com o SennaJS, o `Router` do Angular foi configurado em `lib/main.ts` com **`withHashLocation()`**:
+
+* A URL da página do Liferay permanece intacta (ex.: `/web/guest/inicio#/teste-rotas`), evitando erros `404` ao recarregar a página (`F5`) e impedindo que o SennaJS intercepte a navegação interna.
+* **Rotas configuradas em `lib/app/app.routes.ts`:**
+  * `''` ➔ `CadastroFormComponent`: tela inicial com o formulário de cadastro (Nome/Razão Social, CPF/CNPJ, Telefone, Data de Nascimento e Estado), carregamento automático dos estados brasileiros via `MVCResourceCommand` (`/cadastro/estados`), animação de carregamento em tela cheia e envio do `CadastroDTO` para `/cadastro/salvar`.
+  * `'teste-rotas'` ➔ `TesteRotasComponent`: tela dedicada para validar o roteamento interno do Angular. É acessada pelo botão **Testar Rotas** no formulário (enviando o query param `?origem=formulario`), exibindo a rota ativa, o parâmetro recebido, a URL atual do navegador e o botão **Voltar para o Cadastro** (`/`).
+  * `'**'` ➔ redireciona automaticamente para a rota padrão (`''`).
+
+---
+
+## 🧪 Testes Unitários (Front-end e Back-end)
+
+O módulo conta com suítes de testes unitários automatizados para validar tanto os componentes/serviços Angular quanto as regras de negócio e `MVCResourceCommand`s Java.
+
+### Front-end Angular 21 (`Vitest` + `jsdom`)
+* Configurado via builder oficial `@angular/build:unit-test` em `angular.json` e `tsconfig.spec.json` (com `*.spec.ts` excluídos do build de produção em `tsconfig.json`).
+* **Suítes em `src/main/resources/META-INF/resources/lib/app/` (20 testes):**
+  * `validators/cadastro.validators.spec.ts`: máscaras, validação de dígitos verificadores de CPF/CNPJ, telefone, nome e data de nascimento.
+  * `services/cadastro.service.spec.ts`: requisições `GET /cadastro/estados` e `POST /cadastro/salvar` com `HttpTestingController` e validação de URLs ausentes.
+  * `components/cadastro-form/cadastro-form.component.spec.ts`: carregamento automático dos estados, overlay de carregamento em tela cheia, exibição de erro, validação do formulário, envio do DTO e navegação pelo botão **Testar Rotas**.
+  * `components/teste-rotas/teste-rotas.component.spec.ts`: leitura do query param `origem` e retorno à rota inicial (`/`).
+* **Como executar:**
+  ```bash
+  mvn frontend:npm -Dfrontend.npm.arguments=test
+  ```
+  *(ou `npm test` utilizando o Node `v22.14.0` instalado em `target/node`)*
+
+### Back-end Java 21 (`JUnit 5` + `Mockito 5`)
+* Configurado no `pom.xml` com `junit-jupiter` (`5.11.4`), `mockito-core` / `mockito-junit-jupiter` (`5.14.2`) e `maven-surefire-plugin` (`3.5.2`) com `-javaagent` do `byte-buddy-agent` e flags `--add-opens` do JDK 21 exigidas pelas classes utilitárias do Liferay.
+* **Suítes em `src/test/java/angular/liferay/start/portlet/` (23 testes):**
+  * `dto/CadastroDTOTest.java` e `dto/EstadoDTOTest.java`: desserialização, normalização e serialização JSON (usando `testutil/InMemoryJSONFactory.java` para executar fora do container OSGi).
+  * `validator/CadastroValidatorTest.java`: validação server-side de todos os campos e das 27 UFs brasileiras.
+  * `portlet/action/SalvarCadastroMVCResourceCommandTest.java`: cenários HTTP `200`, `400` e `500`.
+  * `portlet/action/ObterEstadosMVCResourceCommandTest.java`: cenários HTTP `200` e `502` (erro HTTP externo, resposta vazia, lista vazia e falha de conexão).
+* **Como executar:**
+  ```bash
+  mvn test
+  ```
+  *(os testes Java também são executados automaticamente durante `mvn package`)*
 
 ---
 

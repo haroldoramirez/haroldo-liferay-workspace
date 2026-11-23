@@ -43,7 +43,10 @@ public class SalvarCadastroMVCResourceCommand extends BaseMVCResourceCommand {
 
 		try {
 
-			Thread.sleep(_SIMULATED_DELAY_MS);
+			long delayMs = getDelayMs();
+			if (delayMs > 0) {
+				Thread.sleep(delayMs);
+			}
 
 			String payload = StringUtil.read(resourceRequest.getPortletInputStream());
 
@@ -130,6 +133,10 @@ public class SalvarCadastroMVCResourceCommand extends BaseMVCResourceCommand {
 		writer.write(jsonObject.toString());
 		writer.flush();
 		
+	}
+
+	protected long getDelayMs() {
+		return _SIMULATED_DELAY_MS;
 	}
 
 	private static final long _SIMULATED_DELAY_MS = 3000L;
