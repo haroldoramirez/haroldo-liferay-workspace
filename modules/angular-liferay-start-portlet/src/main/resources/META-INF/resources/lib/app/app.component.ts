@@ -1,13 +1,13 @@
 import { Component } from '@angular/core';
-import { CadastroFormComponent } from './components/cadastro-form/cadastro-form.component';
+import { RouterOutlet } from '@angular/router';
 
 @Component({
 	selector: 'app-start-portlet',
 	standalone: true,
-	imports: [CadastroFormComponent],
+	imports: [RouterOutlet],
 	template: `
 		<div class="portlet-body">
-			<app-cadastro-form></app-cadastro-form>
+			<router-outlet></router-outlet>
 		</div>
 	`
 })

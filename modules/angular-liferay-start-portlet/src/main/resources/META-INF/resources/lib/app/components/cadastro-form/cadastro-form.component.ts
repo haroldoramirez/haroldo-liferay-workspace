@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import {
 	CadastroDTO,
 	CadastroResponseDTO,
@@ -28,6 +29,7 @@ import {
 export class CadastroFormComponent implements OnInit {
 	private readonly fb = inject(FormBuilder);
 	private readonly cadastroService = inject(CadastroService);
+	private readonly router = inject(Router);
 
 	readonly enviando = signal(false);
 	readonly mensagemSucesso = signal<string | null>(null);
@@ -148,6 +150,7 @@ export class CadastroFormComponent implements OnInit {
 	}
 
 	onSubmit(): void {
+		
 		this.mensagemSucesso.set(null);
 		this.mensagemErro.set(null);
 		this.dadosRetornados.set(null);
@@ -193,6 +196,7 @@ export class CadastroFormComponent implements OnInit {
 				}
 			}
 		});
+		
 	}
 
 	limpar(): void {
@@ -200,5 +204,11 @@ export class CadastroFormComponent implements OnInit {
 		this.mensagemSucesso.set(null);
 		this.mensagemErro.set(null);
 		this.dadosRetornados.set(null);
+	}
+
+	irParaTesteRotas(): void {
+		this.router.navigate(['/teste-rotas'], {
+			queryParams: { origem: 'formulario' }
+		});
 	}
 }

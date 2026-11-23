@@ -1,0 +1,34 @@
+<div class="rota-card">
+	<div class="rota-header">
+		<span class="rota-badge">Angular Router • HashLocation</span>
+		<h2 class="rota-title">Página de Teste de Rotas</h2>
+		<p class="rota-subtitle">
+			Você navegou internamente dentro do portlet sem sair da página do Liferay.
+		</p>
+	</div>
+
+	<div class="rota-info-box">
+		<div class="rota-info-item">
+			<span class="rota-info-label">Rota ativa no Angular:</span>
+			<code class="rota-code">{{ rotaAtual() }}</code>
+		</div>
+
+		@if (origem(); as origemParam) {
+			<div class="rota-info-item">
+				<span class="rota-info-label">Parâmetro recebido (origem):</span>
+				<code class="rota-code">{{ origemParam }}</code>
+			</div>
+		}
+
+		<div class="rota-info-item">
+			<span class="rota-info-label">URL atual do navegador:</span>
+			<code class="rota-code rota-code-break">{{ urlNavegador() }}</code>
+		</div>
+	</div>
+
+	<div class="rota-actions">
+		<button type="button" class="btn btn-primary" (click)="voltarParaCadastro()">
+			Voltar para o Cadastro
+		</button>
+	</div>
+</div>

@@ -1,7 +1,9 @@
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideZonelessChangeDetection, ApplicationRef } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter, withHashLocation } from '@angular/router';
 import { AppComponent } from './app/app.component';
+import { appRoutes } from './app/app.routes';
 import { PortletConfig } from './app/models/cadastro.dto';
 import { PORTLET_CONFIG } from './app/tokens/portlet-config.token';
 
@@ -48,6 +50,7 @@ async function mountAngularApp(config?: Partial<PortletConfig>) {
 			providers: [
 				provideZonelessChangeDetection(),
 				provideHttpClient(),
+				provideRouter(appRoutes, withHashLocation()),
 				{
 					provide: PORTLET_CONFIG,
 					useValue: portletConfig

@@ -87,6 +87,7 @@
 
 .form-actions {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 12px;
 	margin-top: 8px;
 }
@@ -123,6 +124,20 @@
 
 .btn-secondary:hover:not(:disabled) {
 	background-color: #f1f2f5;
+}
+
+.btn-outline-primary {
+	background-color: #ffffff;
+	color: #0b5fff;
+	border-color: #0b5fff;
+}
+
+.btn-outline-primary:hover:not(:disabled) {
+	background-color: #eef3ff;
+}
+
+.btn-route-test {
+	margin-left: auto;
 }
 
 .alert {
