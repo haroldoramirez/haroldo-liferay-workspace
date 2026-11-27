@@ -6,6 +6,11 @@ export const PORTLET_CONFIG = new InjectionToken<PortletConfig>('PORTLET_CONFIG'
 	factory: () => ({
 		salvarCadastroUrl: '',
 		obterEstadosUrl: '',
-		portletNamespace: ''
+		portletNamespace: '',
+		usuario: {
+			autenticado: false,
+			nome: '',
+			email: ''
+		}
 	})
 });

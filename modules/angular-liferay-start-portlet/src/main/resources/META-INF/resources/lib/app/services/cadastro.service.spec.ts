@@ -16,7 +16,12 @@ describe('CadastroService', () => {
 	const mockConfig = {
 		salvarCadastroUrl: 'http://localhost:8080/web/guest/home?p_p_resource_id=/cadastro/salvar',
 		obterEstadosUrl: 'http://localhost:8080/web/guest/home?p_p_resource_id=/cadastro/estados',
-		portletNamespace: '_angularliferaystartportlet_'
+		portletNamespace: '_angularliferaystartportlet_',
+		usuario: {
+			autenticado: false,
+			nome: '',
+			email: ''
+		}
 	};
 
 	beforeEach(() => {
@@ -98,7 +103,12 @@ describe('CadastroService', () => {
 					useValue: {
 						salvarCadastroUrl: '',
 						obterEstadosUrl: '',
-						portletNamespace: ''
+						portletNamespace: '',
+						usuario: {
+							autenticado: false,
+							nome: '',
+							email: ''
+						}
 					}
 				}
 			]

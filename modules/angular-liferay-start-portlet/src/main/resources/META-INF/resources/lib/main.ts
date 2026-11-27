@@ -20,6 +20,9 @@ async function mountAngularApp(config?: Partial<PortletConfig>) {
 		return;
 	}
 
+	const autenticadoAttr =
+		hostElement.getAttribute('data-usuario-autenticado') === 'true';
+
 	const portletConfig: PortletConfig = {
 		salvarCadastroUrl:
 			config?.salvarCadastroUrl ||
@@ -32,7 +35,18 @@ async function mountAngularApp(config?: Partial<PortletConfig>) {
 		portletNamespace:
 			config?.portletNamespace ||
 			hostElement.getAttribute('data-portlet-namespace') ||
-			''
+			'',
+		usuario: {
+			autenticado: config?.usuario?.autenticado ?? autenticadoAttr,
+			nome:
+				config?.usuario?.nome ??
+				hostElement.getAttribute('data-usuario-nome') ??
+				'',
+			email:
+				config?.usuario?.email ??
+				hostElement.getAttribute('data-usuario-email') ??
+				''
+		}
 	};
 
 	isMounting = true;

@@ -1,3 +1,9 @@
+export interface UsuarioAutenticadoDTO {
+	autenticado: boolean;
+	nome: string;
+	email: string;
+}
+
 export interface EstadoDTO {
 	id: number;
 	sigla: string;
@@ -29,4 +35,5 @@ export interface PortletConfig {
 	salvarCadastroUrl: string;
 	obterEstadosUrl: string;
 	portletNamespace: string;
+	usuario: UsuarioAutenticadoDTO;
 }
