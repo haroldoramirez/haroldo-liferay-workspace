@@ -1,0 +1,71 @@
+package autenticidade.de.documentos.portlet;
+
+import autenticidade.de.documentos.constants.AutenticidadeDeDocumentosPortletKeys;
+
+import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.portlet.bridges.mvc.MVCPortlet;
+import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.WebKeys;
+
+import java.io.IOException;
+
+import javax.portlet.Portlet;
+import javax.portlet.PortletException;
+import javax.portlet.RenderRequest;
+import javax.portlet.RenderResponse;
+
+import org.osgi.service.component.annotations.Component;
+
+/**
+ * @author berzerker-intel
+ */
+@Component(
+	property = {
+		"com.liferay.portlet.display-category=Angular",
+		"com.liferay.portlet.instanceable=true",
+		"javax.portlet.init-param.template-path=/",
+		"javax.portlet.init-param.view-template=/view.jsp",
+		"javax.portlet.name=" + AutenticidadeDeDocumentosPortletKeys.AutenticidadeDeDocumentosPortlet,
+		"javax.portlet.resource-bundle=content.Language",
+		"javax.portlet.security-role-ref=power-user,user"
+	},
+	service = Portlet.class
+)
+public class AutenticidadeDeDocumentosPortlet extends MVCPortlet {
+
+	@Override
+	public void doView(RenderRequest renderRequest, RenderResponse renderResponse) throws IOException, PortletException {
+
+		populateAuthenticatedUserAttributes(renderRequest);
+
+		super.doView(renderRequest, renderResponse);
+
+	}
+
+	protected void populateAuthenticatedUserAttributes(RenderRequest renderRequest) {
+
+		ThemeDisplay themeDisplay = (ThemeDisplay) renderRequest.getAttribute(WebKeys.THEME_DISPLAY);
+
+		boolean autenticado = false;
+		String nome = "";
+		String email = "";
+
+		if ((themeDisplay != null) && themeDisplay.isSignedIn()) {
+
+			User user = themeDisplay.getUser();
+
+			if ((user != null) && !user.isGuestUser()) {
+				autenticado = true;
+				nome = user.getFullName() != null ? user.getFullName().trim() : "";
+				email = user.getEmailAddress() != null ? user.getEmailAddress().trim() : "";
+			}
+
+		}
+
+		renderRequest.setAttribute("usuarioAutenticado", autenticado);
+		renderRequest.setAttribute("usuarioNome", nome);
+		renderRequest.setAttribute("usuarioEmail", email);
+
+	}
+
+}

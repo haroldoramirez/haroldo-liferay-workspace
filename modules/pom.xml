@@ -12,5 +12,6 @@
 	<packaging>pom</packaging>
 	<modules>
     <module>angular-liferay-start-portlet</module>
+    <module>autenticidade-de-documentos</module>
   </modules>
 </project>

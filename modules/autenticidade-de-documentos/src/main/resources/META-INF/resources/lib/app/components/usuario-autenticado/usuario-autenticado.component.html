@@ -1,0 +1,12 @@
+@if (autenticado()) {
+	<div class="usuario-banner" role="region" aria-label="Usuário autenticado">
+		<div class="usuario-avatar" aria-hidden="true">{{ iniciais() }}</div>
+		<div class="usuario-dados">
+			<div class="usuario-topo">
+				<span class="usuario-badge">Usuário autenticado</span>
+			</div>
+			<div class="usuario-nome">{{ usuario().nome }}</div>
+			<div class="usuario-email">{{ usuario().email }}</div>
+		</div>
+	</div>
+}
