@@ -1,3 +1,4 @@
+# OSGI - Open Services Gateway Initiative
 Bundle-Name: Angular Liferay Start Portlet
 Bundle-SymbolicName: angular.liferay.start.portlet
 Bundle-Description: Módulo responsável pela comunicação a uma API externa. Tipo NPM Angular Portlet.

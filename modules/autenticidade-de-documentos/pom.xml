@@ -164,6 +164,16 @@
 
 	<!-- ================= BUILDS AND PLUGINS ================= -->
 	<build>
+		<resources>
+			<resource>
+				<directory>src/main/resources</directory>
+				<excludes>
+					<exclude>META-INF/resources/lib/**</exclude>
+					<exclude>META-INF/resources/index.html</exclude>
+				</excludes>
+			</resource>
+		</resources>
+
 		<plugins>
 
 			<plugin>
@@ -231,6 +241,10 @@
 					</archive>
 					<excludes>
 						<exclude>**/META-INF/resources/**/.sass-cache/</exclude>
+						<exclude>META-INF/resources/lib/**</exclude>
+						<exclude>META-INF/resources/index.html</exclude>
+						<exclude>META-INF/resources/dist/index.html</exclude>
+						<exclude>META-INF/resources/dist/prerendered-routes.json</exclude>
 					</excludes>
 				</configuration>
 			</plugin>

@@ -1,3 +1,4 @@
+# OSGI - Open Services Gateway Initiative
 Bundle-Name: Autenticidade de Documentos
 Bundle-SymbolicName: autenticidade.de.documentos
 Bundle-Description: Módulo responsável pela comunicação a uma API externa. Tipo NPM Angular Portlet.
