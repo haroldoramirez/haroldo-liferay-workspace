@@ -1,0 +1,519 @@
+.mapa-biogas-card {
+	width: 100%;
+	max-width: 1320px;
+	margin: 0 auto;
+	padding: 24px;
+	background: #ffffff;
+	border: 1px solid #e7e7ed;
+	border-radius: 8px;
+	box-shadow: 0 2px 8px rgba(39, 40, 51, 0.06);
+	box-sizing: border-box;
+}
+
+.mapa-biogas-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+.header-text {
+	flex: 1 1 320px;
+}
+
+.header-badges {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.mapa-biogas-title {
+	margin: 0 0 4px 0;
+	font-size: 1.4rem;
+	font-weight: 600;
+	color: #1f2937;
+}
+
+.mapa-biogas-subtitle {
+	margin: 0;
+	font-size: 0.92rem;
+	color: #6b6c7e;
+}
+
+.count-badge,
+.mode-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 4px 10px;
+	font-size: 0.78rem;
+	font-weight: 600;
+	border-radius: 999px;
+	white-space: nowrap;
+}
+
+.count-badge {
+	color: #1f2937;
+	background-color: #f3f4f6;
+	border: 1px solid #d1d5db;
+}
+
+.mode-badge {
+	color: #166534;
+	background-color: #dcfce7;
+	border: 1px solid #bbf7d0;
+}
+
+.mode-badge.is-api {
+	color: #0b5fff;
+	background-color: #eff6ff;
+	border-color: #bfdbfe;
+}
+
+.fallback-alert {
+	margin-bottom: 14px;
+	padding: 10px 14px;
+	font-size: 0.875rem;
+	color: #92400e;
+	background-color: #fffbeb;
+	border: 1px solid #fde68a;
+	border-radius: 6px;
+}
+
+.error-alert {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 14px;
+	padding: 10px 14px;
+	font-size: 0.875rem;
+	color: #991b1b;
+	background-color: #fef2f2;
+	border: 1px solid #fecaca;
+	border-radius: 6px;
+}
+
+.filters-bar {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(180px, 1fr)) minmax(220px, 1.3fr) auto;
+	align-items: end;
+	gap: 12px;
+	margin-bottom: 12px;
+	padding: 12px 14px;
+	background-color: #f9fafb;
+	border: 1px solid #e5e7eb;
+	border-radius: 6px;
+}
+
+.filter-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.filter-label {
+	font-size: 0.78rem;
+	font-weight: 600;
+	color: #374151;
+}
+
+.filter-control {
+	height: 36px;
+	padding: 6px 10px;
+	font-size: 0.875rem;
+	color: #1f2937;
+	background-color: #ffffff;
+	border: 1px solid #cdced9;
+	border-radius: 4px;
+	box-sizing: border-box;
+}
+
+.filter-control:focus {
+	outline: 2px solid #15803d;
+	outline-offset: 1px;
+	border-color: #15803d;
+}
+
+.filter-actions {
+	display: flex;
+	align-items: center;
+}
+
+.mapa-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 14px;
+	padding: 10px 12px;
+	background-color: #f7f8fa;
+	border: 1px solid #e7e7ed;
+	border-radius: 6px;
+}
+
+.layer-group,
+.actions-group,
+.zoom-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.toolbar-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 6px 12px;
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: #393a4a;
+	background-color: #ffffff;
+	border: 1px solid #cdced9;
+	border-radius: 4px;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.toolbar-btn:hover:not(:disabled) {
+	background-color: #f1f2f5;
+	border-color: #a7a9bc;
+}
+
+.toolbar-btn:focus-visible {
+	outline: 2px solid #15803d;
+	outline-offset: 2px;
+}
+
+.toolbar-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.toolbar-btn.is-active {
+	color: #ffffff;
+	background-color: #15803d;
+	border-color: #15803d;
+}
+
+.toolbar-btn.primary-btn {
+	color: #15803d;
+	background-color: #f0fdf4;
+	border-color: #86efac;
+}
+
+.toolbar-btn.primary-btn:hover:not(:disabled) {
+	background-color: #dcfce7;
+	border-color: #4ade80;
+}
+
+.toolbar-btn.icon-btn {
+	min-width: 32px;
+	padding: 6px 8px;
+	font-size: 1rem;
+	line-height: 1;
+}
+
+.zoom-indicator {
+	min-width: 64px;
+	text-align: center;
+	font-size: 0.82rem;
+	font-weight: 600;
+	color: #4b5563;
+}
+
+.mapa-layout {
+	display: grid;
+	grid-template-columns: 330px minmax(0, 1fr);
+	gap: 14px;
+	align-items: stretch;
+}
+
+.plantas-sidebar {
+	display: flex;
+	flex-direction: column;
+	height: 580px;
+	background-color: #f9fafb;
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.sidebar-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 12px 14px;
+	background-color: #ffffff;
+	border-bottom: 1px solid #e5e7eb;
+}
+
+.sidebar-title {
+	margin: 0;
+	font-size: 0.95rem;
+	font-weight: 600;
+	color: #1f2937;
+}
+
+.sidebar-counter {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 26px;
+	padding: 2px 8px;
+	font-size: 0.78rem;
+	font-weight: 700;
+	color: #166534;
+	background-color: #dcfce7;
+	border-radius: 999px;
+}
+
+.plantas-list {
+	list-style: none;
+	margin: 0;
+	padding: 8px;
+	overflow-y: auto;
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.planta-item {
+	width: 100%;
+	text-align: left;
+	padding: 10px 12px;
+	background-color: #ffffff;
+	border: 1px solid #e5e7eb;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.planta-item:hover {
+	border-color: #86efac;
+	background-color: #f0fdf4;
+}
+
+.planta-item.is-selected {
+	border-color: #15803d;
+	background-color: #f0fdf4;
+	box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.15);
+}
+
+.planta-item:focus-visible {
+	outline: 2px solid #15803d;
+	outline-offset: 2px;
+}
+
+.planta-item-top {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin-bottom: 6px;
+}
+
+.planta-pin {
+	color: #15803d;
+	font-size: 0.78rem;
+	line-height: 1.4;
+}
+
+.planta-nome {
+	font-size: 0.88rem;
+	font-weight: 600;
+	color: #1f2937;
+	line-height: 1.3;
+}
+
+.planta-item-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 4px;
+}
+
+.planta-codigo {
+	display: inline-block;
+	padding: 2px 6px;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-size: 0.74rem;
+	font-weight: 600;
+	color: #374151;
+	background-color: #f3f4f6;
+	border: 1px solid #d1d5db;
+	border-radius: 4px;
+}
+
+.planta-local-pill {
+	display: inline-block;
+	padding: 2px 7px;
+	font-size: 0.74rem;
+	font-weight: 600;
+	color: #166534;
+	background-color: #dcfce7;
+	border-radius: 999px;
+}
+
+.planta-id-tag {
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: #6b7280;
+}
+
+.planta-coords {
+	font-size: 0.76rem;
+	color: #6b7280;
+}
+
+.sidebar-empty {
+	padding: 24px 16px;
+	text-align: center;
+	font-size: 0.88rem;
+	color: #6b7280;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+}
+
+.sidebar-empty p {
+	margin: 0;
+}
+
+.mapa-stage {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+}
+
+.selected-plant-banner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 12px 14px;
+	background-color: #f0fdf4;
+	border: 1px solid #86efac;
+	border-radius: 8px;
+}
+
+.selected-plant-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	font-size: 0.94rem;
+	color: #14532d;
+	margin-bottom: 2px;
+}
+
+.selected-plant-sub {
+	font-size: 0.82rem;
+	color: #166534;
+}
+
+.selected-plant-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.mapa-viewport {
+	position: relative;
+	flex: 1 1 auto;
+	width: 100%;
+	min-height: 500px;
+	height: 580px;
+	background-color: #e5eef5;
+	border: 1px solid #d1d5db;
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.google-map-canvas,
+.google-map-iframe {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+}
+
+.mapa-loading {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 0.95rem;
+	font-weight: 500;
+	color: #374151;
+	background: rgba(248, 250, 252, 0.88);
+}
+
+.mapa-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px;
+	margin-top: 12px;
+	padding-top: 12px;
+	border-top: 1px solid #e7e7ed;
+	font-size: 0.84rem;
+	color: #6b6c7e;
+}
+
+.footer-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.footer-label {
+	font-weight: 600;
+	color: #393a4a;
+}
+
+.footer-value {
+	color: #4b5563;
+}
+
+@media (max-width: 960px) {
+	.filters-bar {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.mapa-layout {
+		grid-template-columns: 1fr;
+	}
+
+	.plantas-sidebar {
+		height: 300px;
+	}
+
+	.mapa-viewport {
+		height: 440px;
+		min-height: 380px;
+	}
+}
+
+@media (max-width: 640px) {
+	.mapa-biogas-card {
+		padding: 16px;
+	}
+
+	.filters-bar {
+		grid-template-columns: 1fr;
+	}
+}

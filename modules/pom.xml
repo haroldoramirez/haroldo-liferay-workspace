@@ -13,5 +13,6 @@
 	<modules>
     <module>angular-liferay-start-portlet</module>
     <module>autenticidade-de-documentos</module>
+    <module>mapa-biogas</module>
   </modules>
 </project>

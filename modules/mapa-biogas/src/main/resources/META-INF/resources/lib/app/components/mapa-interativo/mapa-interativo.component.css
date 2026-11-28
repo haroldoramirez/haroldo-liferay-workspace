@@ -1,0 +1,271 @@
+.interactive-map-root {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	background-color: #d7e7f5;
+	cursor: grab;
+	user-select: none;
+	touch-action: none;
+}
+
+.interactive-map-root.is-dragging {
+	cursor: grabbing;
+}
+
+.tiles-layer {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.map-tile {
+	position: absolute;
+	width: 256px;
+	height: 256px;
+	display: block;
+	pointer-events: none;
+	user-select: none;
+}
+
+.markers-layer {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	pointer-events: none;
+}
+
+.map-marker {
+	position: absolute;
+	transform: translate(-50%, -100%);
+	padding: 0;
+	background: transparent;
+	border: none;
+	cursor: pointer;
+	pointer-events: auto;
+	z-index: 6;
+	transition: transform 0.15s ease;
+}
+
+.map-marker:hover,
+.map-marker:focus-visible {
+	z-index: 20;
+	transform: translate(-50%, -100%) scale(1.12);
+	outline: none;
+}
+
+.map-marker.is-selected {
+	z-index: 15;
+	transform: translate(-50%, -100%) scale(1.16);
+}
+
+.marker-pin {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 50% 50% 50% 0;
+	transform: rotate(-45deg);
+	background: #15803d;
+	border: 2px solid #ffffff;
+	box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
+}
+
+.map-marker.is-selected .marker-pin {
+	background: #0b5fff;
+	border-color: #ffffff;
+	box-shadow: 0 4px 12px rgba(11, 95, 255, 0.48);
+}
+
+.marker-uf {
+	transform: rotate(45deg);
+	font-size: 0.62rem;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	color: #ffffff;
+	line-height: 1;
+}
+
+.marker-pulse {
+	position: absolute;
+	left: 50%;
+	bottom: -2px;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	background: rgba(11, 95, 255, 0.32);
+	transform: translate(-50%, 50%);
+	animation: biogas-marker-pulse 1.6s ease-out infinite;
+	pointer-events: none;
+}
+
+@keyframes biogas-marker-pulse {
+	0% {
+		transform: translate(-50%, 50%) scale(0.7);
+		opacity: 0.9;
+	}
+	100% {
+		transform: translate(-50%, 50%) scale(2.1);
+		opacity: 0;
+	}
+}
+
+.marker-tooltip {
+	position: absolute;
+	left: 50%;
+	bottom: calc(100% + 6px);
+	transform: translateX(-50%);
+	padding: 4px 8px;
+	font-size: 0.74rem;
+	font-weight: 600;
+	color: #ffffff;
+	background: rgba(17, 24, 39, 0.92);
+	border-radius: 4px;
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.12s ease;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.map-marker:hover .marker-tooltip,
+.map-marker:focus-visible .marker-tooltip {
+	opacity: 1;
+}
+
+.map-overlay-legend {
+	position: absolute;
+	top: 12px;
+	left: 12px;
+	z-index: 12;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 12px;
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: #14532d;
+	background: rgba(255, 255, 255, 0.94);
+	border: 1px solid #bbf7d0;
+	border-radius: 999px;
+	box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+	pointer-events: none;
+}
+
+.legend-dot {
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background-color: #15803d;
+	box-shadow: 0 0 0 2px #dcfce7;
+}
+
+.map-popup {
+	position: absolute;
+	transform: translate(-50%, -100%);
+	z-index: 30;
+	width: 270px;
+	padding: 12px;
+	background: #ffffff;
+	border: 1px solid #d1d5db;
+	border-radius: 8px;
+	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+	cursor: default;
+	user-select: text;
+}
+
+.popup-header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 6px;
+}
+
+.popup-title {
+	font-size: 0.88rem;
+	color: #14532d;
+	line-height: 1.3;
+}
+
+.popup-close {
+	flex: 0 0 auto;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	font-size: 1.1rem;
+	line-height: 1;
+	color: #4b5563;
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 4px;
+	cursor: pointer;
+}
+
+.popup-close:hover {
+	background-color: #f3f4f6;
+	color: #111827;
+}
+
+.popup-meta {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 6px;
+}
+
+.popup-code {
+	padding: 2px 6px;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-size: 0.72rem;
+	font-weight: 600;
+	color: #374151;
+	background-color: #f3f4f6;
+	border: 1px solid #d1d5db;
+	border-radius: 4px;
+}
+
+.popup-id {
+	font-size: 0.74rem;
+	font-weight: 600;
+	color: #6b7280;
+}
+
+.popup-line {
+	font-size: 0.8rem;
+	color: #374151;
+	margin-bottom: 4px;
+}
+
+.popup-coords {
+	font-size: 0.75rem;
+	color: #6b7280;
+	margin-bottom: 8px;
+}
+
+.popup-link {
+	display: inline-block;
+	font-size: 0.78rem;
+	font-weight: 600;
+	color: #0b5fff;
+	text-decoration: none;
+}
+
+.popup-link:hover {
+	text-decoration: underline;
+}
+
+.map-attribution {
+	position: absolute;
+	right: 8px;
+	bottom: 6px;
+	z-index: 12;
+	padding: 2px 7px;
+	font-size: 0.7rem;
+	color: #374151;
+	background: rgba(255, 255, 255, 0.86);
+	border-radius: 4px;
+	pointer-events: none;
+}

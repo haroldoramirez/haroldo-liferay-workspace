@@ -1,0 +1,295 @@
+<section class="mapa-biogas-card" aria-label="Mapa Biogás do Brasil">
+	<header class="mapa-biogas-header">
+		<div class="header-text">
+			<h2 class="mapa-biogas-title">Mapa Biogás — Brasil</h2>
+			<p class="mapa-biogas-subtitle">
+				Explore os marcadores de plantas de biogás pelo Brasil e filtre por região, estado ou código.
+			</p>
+		</div>
+
+		<div class="header-badges">
+			<span class="count-badge" data-testid="plants-count-badge">
+				{{ plantasFiltradas().length }} de {{ plantas().length }} plantas
+			</span>
+			<span
+				class="mode-badge"
+				[class.is-api]="modoMapa() === 'js-api'"
+				data-testid="map-mode-badge"
+			>
+				{{ modoMapa() === 'js-api' ? 'Google Maps JS API' : 'Google Maps' }}
+			</span>
+		</div>
+	</header>
+
+	@if (avisoFallback()) {
+		<div class="fallback-alert" role="status" data-testid="fallback-alert">
+			{{ avisoFallback() }}
+		</div>
+	}
+
+	@if (erroPlantas()) {
+		<div class="error-alert" role="alert" data-testid="plants-error-alert">
+			<span>{{ erroPlantas() }}</span>
+			<button type="button" class="toolbar-btn" (click)="carregarPlantas()">
+				Tentar novamente
+			</button>
+		</div>
+	}
+
+	<div class="filters-bar" role="search" aria-label="Filtros de plantas de biogás">
+		<div class="filter-field">
+			<label class="filter-label" for="select-regiao">Região</label>
+			<select
+				id="select-regiao"
+				class="filter-control"
+				[value]="regiaoSelecionada()"
+				(change)="onRegiaoChange($any($event.target).value)"
+				data-testid="filter-regiao"
+			>
+				<option value="">Todas as regiões ({{ plantas().length }})</option>
+				@for (regiao of regioes; track regiao.id) {
+					<option [value]="regiao.id">
+						{{ regiao.nome }} ({{ contagemPorRegiao().get(regiao.id) ?? 0 }})
+					</option>
+				}
+			</select>
+		</div>
+
+		<div class="filter-field">
+			<label class="filter-label" for="select-estado">Estado (UF)</label>
+			<select
+				id="select-estado"
+				class="filter-control"
+				[value]="estadoSelecionado()"
+				(change)="onEstadoChange($any($event.target).value)"
+				data-testid="filter-estado"
+			>
+				<option value="">Todos os estados</option>
+				@for (estado of estadosDisponiveis(); track estado.uf) {
+					<option [value]="estado.uf">
+						{{ estado.uf }} — {{ estado.nome }} ({{ contagemPorEstado().get(estado.uf) ?? 0 }})
+					</option>
+				}
+			</select>
+		</div>
+
+		<div class="filter-field filter-search">
+			<label class="filter-label" for="input-busca-planta">Buscar planta</label>
+			<input
+				id="input-busca-planta"
+				type="search"
+				class="filter-control"
+				placeholder="Nome ou código (ex.: BIO-PR-001)"
+				[value]="termoBusca()"
+				(input)="onBuscaInput($any($event.target).value)"
+				data-testid="filter-busca"
+			/>
+		</div>
+
+		<div class="filter-actions">
+			<button
+				type="button"
+				id="btn-limpar-filtros"
+				class="toolbar-btn"
+				[disabled]="!possuiFiltrosAtivos()"
+				(click)="limparFiltros()"
+				data-testid="btn-limpar-filtros"
+			>
+				Limpar filtros
+			</button>
+		</div>
+	</div>
+
+	<div class="mapa-toolbar" role="toolbar" aria-label="Controles do mapa">
+		<div class="layer-group" role="group" aria-label="Tipo de visualização do mapa">
+			@for (opcao of opcoesTipoMapa; track opcao.id) {
+				<button
+					type="button"
+					class="toolbar-btn"
+					[attr.id]="'btn-layer-' + opcao.id"
+					[class.is-active]="tipoMapa() === opcao.id"
+					[attr.aria-pressed]="tipoMapa() === opcao.id"
+					(click)="selecionarTipoMapa(opcao.id)"
+				>
+					{{ opcao.label }}
+				</button>
+			}
+		</div>
+
+		<div class="actions-group">
+			<div class="zoom-group" role="group" aria-label="Controles de zoom">
+				<button
+					type="button"
+					id="btn-zoom-out"
+					class="toolbar-btn icon-btn"
+					aria-label="Diminuir zoom"
+					[disabled]="zoom() <= 3"
+					(click)="diminuirZoom()"
+				>
+					−
+				</button>
+				<span class="zoom-indicator" data-testid="zoom-indicator">
+					Zoom {{ zoom() }}
+				</span>
+				<button
+					type="button"
+					id="btn-zoom-in"
+					class="toolbar-btn icon-btn"
+					aria-label="Aumentar zoom"
+					[disabled]="zoom() >= 18"
+					(click)="aumentarZoom()"
+				>
+					+
+				</button>
+			</div>
+
+			<button
+				type="button"
+				id="btn-centralizar-brasil"
+				class="toolbar-btn primary-btn"
+				(click)="centralizarBrasil()"
+			>
+				Centralizar no Brasil
+			</button>
+		</div>
+	</div>
+
+	<div class="mapa-layout">
+		<aside class="plantas-sidebar" aria-label="Lista de plantas de biogás">
+			<div class="sidebar-header">
+				<h3 class="sidebar-title">Plantas de Biogás</h3>
+				<span class="sidebar-counter" data-testid="sidebar-count">
+					{{ plantasFiltradas().length }}
+				</span>
+			</div>
+
+			@if (carregandoPlantas()) {
+				<div class="sidebar-empty" role="status">
+					Carregando plantas de biogás...
+				</div>
+			} @else if (plantasFiltradas().length === 0) {
+				<div class="sidebar-empty" data-testid="empty-plants-state">
+					<p>Nenhuma planta encontrada para os filtros selecionados.</p>
+					<button
+						type="button"
+						class="toolbar-btn primary-btn"
+						(click)="limparFiltros()"
+					>
+						Mostrar todas as plantas
+					</button>
+				</div>
+			} @else {
+				<ul class="plantas-list" data-testid="plantas-list">
+					@for (planta of plantasFiltradas(); track planta.id) {
+						<li>
+							<button
+								type="button"
+								class="planta-item"
+								[class.is-selected]="plantaSelecionadaId() === planta.id"
+								[attr.aria-pressed]="plantaSelecionadaId() === planta.id"
+								[attr.data-testid]="'planta-item-' + planta.id"
+								(click)="selecionarPlanta(planta)"
+							>
+								<div class="planta-item-top">
+									<span class="planta-pin" aria-hidden="true">●</span>
+									<span class="planta-nome">{{ planta.nome }}</span>
+								</div>
+								<div class="planta-item-meta">
+									<span class="planta-codigo">{{ planta.codigo }}</span>
+									<span class="planta-local-pill">
+										{{ planta.estado }} · {{ planta.regiao }}
+									</span>
+								</div>
+								<div class="planta-coords">
+									Lat {{ planta.latitude.toFixed(4) }}° · Lng {{ planta.longitude.toFixed(4) }}°
+								</div>
+							</button>
+						</li>
+					}
+				</ul>
+			}
+		</aside>
+
+		<div class="mapa-stage">
+			@if (plantaSelecionada(); as selecionada) {
+				<div class="selected-plant-banner" data-testid="selected-plant-banner">
+					<div class="selected-plant-info">
+						<div class="selected-plant-title">
+							<strong>{{ selecionada.nome }}</strong>
+							<span class="planta-codigo">{{ selecionada.codigo }}</span>
+							<span class="planta-id-tag">ID #{{ selecionada.id }}</span>
+						</div>
+						<div class="selected-plant-sub">
+							{{ selecionada.estadoNome }} ({{ selecionada.estado }}) — Região {{ selecionada.regiao }}
+							· {{ selecionada.latitude.toFixed(4) }}°, {{ selecionada.longitude.toFixed(4) }}°
+						</div>
+					</div>
+					<div class="selected-plant-actions">
+						<a
+							class="toolbar-btn primary-btn external-map-link"
+							[href]="obterLinkExternoGoogleMaps(selecionada)"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							Abrir no Google Maps
+						</a>
+						<button
+							type="button"
+							class="toolbar-btn"
+							(click)="limparSelecaoPlanta()"
+							data-testid="btn-fechar-selecao"
+						>
+							Voltar à visão geral
+						</button>
+					</div>
+				</div>
+			}
+
+			<div class="mapa-viewport">
+				@if (modoMapa() === 'js-api') {
+					@if (carregandoMapa()) {
+						<div class="mapa-loading" role="status" aria-live="polite">
+							Carregando Google Maps (Brasil)...
+						</div>
+					}
+					<div
+						#mapCanvas
+						class="google-map-canvas"
+						role="application"
+						aria-label="Mapa interativo do Brasil com marcadores de plantas de biogás"
+						data-testid="google-map-canvas"
+					></div>
+				} @else {
+					<app-mapa-interativo
+						[centro]="centro()"
+						[zoom]="zoom()"
+						[tipoMapa]="tipoMapa()"
+						[plantas]="plantasFiltradas()"
+						[plantaSelecionadaId]="plantaSelecionadaId()"
+						[contextoLabel]="contextoLocalizacaoLabel()"
+						(centroChange)="onCentroInterativoChange($event)"
+						(zoomChange)="onZoomInterativoChange($event)"
+						(plantaClick)="selecionarPlanta($event)"
+						(fecharPopup)="limparSelecaoPlanta()"
+						(viewportChange)="onViewportChange($event)"
+					></app-mapa-interativo>
+				}
+			</div>
+		</div>
+	</div>
+
+	<footer class="mapa-footer">
+		<div class="footer-item">
+			<span class="footer-label">Visualização:</span>
+			<span class="footer-value" data-testid="location-context">{{ contextoLocalizacaoLabel() }}</span>
+		</div>
+		<div class="footer-item">
+			<span class="footer-label">Coordenadas:</span>
+			<span class="footer-value" data-testid="coords-value">{{ coordenadasFormatadas() }}</span>
+		</div>
+		<div class="footer-item">
+			<span class="footer-label">Camada:</span>
+			<span class="footer-value" data-testid="layer-value">{{ tipoMapaLabel() }}</span>
+		</div>
+	</footer>
+</section>
