@@ -49,6 +49,9 @@ public class ConsultarIdentificadorMVCResourceCommand extends BaseMVCResourceCom
 
 	@Override
 	protected void doServeResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse) throws Exception {
+		
+		//CSRF(Cross-Site Request Forgery) - O próprio Liferay Portal gerencia isso automaticamente;
+		//Mas podemos reforçar para deixar mais complexo;
 
 		JSONObject responseJSON = JSONFactoryUtil.createJSONObject();
 

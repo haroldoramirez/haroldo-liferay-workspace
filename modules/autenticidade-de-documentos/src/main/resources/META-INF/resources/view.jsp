@@ -1,6 +1,7 @@
 <%@ include file="/init.jsp" %>
 <%@ page import="com.liferay.portal.kernel.util.HtmlUtil" %>
 
+<!-- O resource URL gera a URL assinada do portlet para usar na requisicao com o paramtro p_auth ou p_p_auth exigido pelo Portal -->
 <portlet:resourceURL id="/documento/validar" var="validarDocumentoURL" />
 <portlet:resourceURL id="/documento/identificador" var="consultarIdentificadorURL" />
 
