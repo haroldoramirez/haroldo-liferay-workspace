@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, withHashLocation } from '@angular/router';
 import { AppComponent } from './app/app.component';
 import { appRoutes } from './app/app.routes';
-import { PortletConfig } from './app/models/cadastro.dto';
+import { PortletConfig } from './app/models/autenticidade.dto';
 import { PORTLET_CONFIG } from './app/tokens/portlet-config.token';
 
 let appRef: ApplicationRef | null = null;
@@ -20,33 +20,23 @@ async function mountAngularApp(config?: Partial<PortletConfig>) {
 		return;
 	}
 
-	const autenticadoAttr =
-		hostElement.getAttribute('data-usuario-autenticado') === 'true';
-
 	const portletConfig: PortletConfig = {
-		salvarCadastroUrl:
-			config?.salvarCadastroUrl ||
-			hostElement.getAttribute('data-salvar-cadastro-url') ||
+		validarDocumentoUrl:
+			config?.validarDocumentoUrl ||
+			hostElement.getAttribute('data-validar-documento-url') ||
 			'',
-		obterEstadosUrl:
-			config?.obterEstadosUrl ||
-			hostElement.getAttribute('data-obter-estados-url') ||
+		consultarIdentificadorUrl:
+			config?.consultarIdentificadorUrl ||
+			hostElement.getAttribute('data-consultar-identificador-url') ||
 			'',
 		portletNamespace:
 			config?.portletNamespace ||
 			hostElement.getAttribute('data-portlet-namespace') ||
 			'',
-		usuario: {
-			autenticado: config?.usuario?.autenticado ?? autenticadoAttr,
-			nome:
-				config?.usuario?.nome ??
-				hostElement.getAttribute('data-usuario-nome') ??
-				'',
-			email:
-				config?.usuario?.email ??
-				hostElement.getAttribute('data-usuario-email') ??
-				''
-		}
+		turnstileSiteKey:
+			config?.turnstileSiteKey ||
+			hostElement.getAttribute('data-turnstile-site-key') ||
+			''
 	};
 
 	isMounting = true;
@@ -57,7 +47,6 @@ async function mountAngularApp(config?: Partial<PortletConfig>) {
 			appRef = null;
 		}
 
-		// Garante que a tag <app-autenticidade-de-documentos> esteja limpa no DOM antes do bootstrap
 		hostElement.innerHTML = '';
 
 		appRef = await bootstrapApplication(AppComponent, {
@@ -78,5 +67,4 @@ async function mountAngularApp(config?: Partial<PortletConfig>) {
 	}
 }
 
-// Apenas expõe a função no window (NÃO chame mountAngularApp() aqui no final)
 (window as any).mountAutenticidadeDeDocumentosPortlet = mountAngularApp;

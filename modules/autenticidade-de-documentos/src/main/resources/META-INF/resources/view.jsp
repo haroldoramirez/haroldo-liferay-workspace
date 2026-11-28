@@ -1,22 +1,18 @@
 <%@ include file="/init.jsp" %>
 <%@ page import="com.liferay.portal.kernel.util.HtmlUtil" %>
 
-<portlet:resourceURL id="/cadastro/salvar" var="salvarCadastroURL" />
-<portlet:resourceURL id="/cadastro/estados" var="obterEstadosURL" />
+<portlet:resourceURL id="/documento/validar" var="validarDocumentoURL" />
+<portlet:resourceURL id="/documento/identificador" var="consultarIdentificadorURL" />
 
 <%
-boolean usuarioAutenticado = Boolean.TRUE.equals(renderRequest.getAttribute("usuarioAutenticado"));
-String usuarioNome = (String)renderRequest.getAttribute("usuarioNome");
-String usuarioEmail = (String)renderRequest.getAttribute("usuarioEmail");
+String turnstileSiteKey = (String)renderRequest.getAttribute("turnstileSiteKey");
 %>
 
 <app-autenticidade-de-documentos
-	data-salvar-cadastro-url="<%= salvarCadastroURL %>"
-	data-obter-estados-url="<%= obterEstadosURL %>"
+	data-validar-documento-url="<%= validarDocumentoURL %>"
+	data-consultar-identificador-url="<%= consultarIdentificadorURL %>"
 	data-portlet-namespace="<portlet:namespace />"
-	data-usuario-autenticado="<%= usuarioAutenticado %>"
-	data-usuario-nome="<%= usuarioNome != null ? HtmlUtil.escapeAttribute(usuarioNome) : "" %>"
-	data-usuario-email="<%= usuarioEmail != null ? HtmlUtil.escapeAttribute(usuarioEmail) : "" %>">
+	data-turnstile-site-key="<%= turnstileSiteKey != null ? HtmlUtil.escapeAttribute(turnstileSiteKey) : "" %>">
 </app-autenticidade-de-documentos>
 
 <script data-senna-track="temporary">

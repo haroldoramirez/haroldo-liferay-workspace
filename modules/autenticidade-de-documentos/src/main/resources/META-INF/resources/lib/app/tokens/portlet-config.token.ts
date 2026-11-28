@@ -1,16 +1,12 @@
 import { InjectionToken } from '@angular/core';
-import { PortletConfig } from '../models/cadastro.dto';
+import { PortletConfig } from '../models/autenticidade.dto';
 
 export const PORTLET_CONFIG = new InjectionToken<PortletConfig>('PORTLET_CONFIG', {
 	providedIn: 'root',
 	factory: () => ({
-		salvarCadastroUrl: '',
-		obterEstadosUrl: '',
+		validarDocumentoUrl: '',
+		consultarIdentificadorUrl: '',
 		portletNamespace: '',
-		usuario: {
-			autenticado: false,
-			nome: '',
-			email: ''
-		}
+		turnstileSiteKey: ''
 	})
 });

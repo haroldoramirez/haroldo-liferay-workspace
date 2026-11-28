@@ -1,0 +1,19 @@
+.turnstile-wrapper {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.turnstile-container {
+	min-height: 65px;
+}
+
+.turnstile-status {
+	font-size: 0.8rem;
+	color: #6b6c7e;
+}
+
+.turnstile-error {
+	font-size: 0.8rem;
+	color: #da1414;
+}

@@ -1,11 +1,9 @@
 package autenticidade.de.documentos.portlet;
 
 import autenticidade.de.documentos.constants.AutenticidadeDeDocumentosPortletKeys;
+import autenticidade.de.documentos.service.TurnstileVerifier;
 
-import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCPortlet;
-import com.liferay.portal.kernel.theme.ThemeDisplay;
-import com.liferay.portal.kernel.util.WebKeys;
 
 import java.io.IOException;
 
@@ -17,12 +15,13 @@ import javax.portlet.RenderResponse;
 import org.osgi.service.component.annotations.Component;
 
 /**
- * @author berzerker-intel
+ * Portlet principal do módulo Autenticidade de Documentos.
  */
 @Component(
 	property = {
 		"com.liferay.portlet.display-category=Angular",
 		"com.liferay.portlet.instanceable=true",
+		"com.liferay.portlet.requires-namespaced-parameters=false",
 		"javax.portlet.init-param.template-path=/",
 		"javax.portlet.init-param.view-template=/view.jsp",
 		"javax.portlet.name=" + AutenticidadeDeDocumentosPortletKeys.AutenticidadeDeDocumentosPortlet,
@@ -36,36 +35,13 @@ public class AutenticidadeDeDocumentosPortlet extends MVCPortlet {
 	@Override
 	public void doView(RenderRequest renderRequest, RenderResponse renderResponse) throws IOException, PortletException {
 
-		populateAuthenticatedUserAttributes(renderRequest);
-
+		populateTurnstileAttributes(renderRequest);
 		super.doView(renderRequest, renderResponse);
-
+		
 	}
 
-	protected void populateAuthenticatedUserAttributes(RenderRequest renderRequest) {
-
-		ThemeDisplay themeDisplay = (ThemeDisplay) renderRequest.getAttribute(WebKeys.THEME_DISPLAY);
-
-		boolean autenticado = false;
-		String nome = "";
-		String email = "";
-
-		if ((themeDisplay != null) && themeDisplay.isSignedIn()) {
-
-			User user = themeDisplay.getUser();
-
-			if ((user != null) && !user.isGuestUser()) {
-				autenticado = true;
-				nome = user.getFullName() != null ? user.getFullName().trim() : "";
-				email = user.getEmailAddress() != null ? user.getEmailAddress().trim() : "";
-			}
-
-		}
-
-		renderRequest.setAttribute("usuarioAutenticado", autenticado);
-		renderRequest.setAttribute("usuarioNome", nome);
-		renderRequest.setAttribute("usuarioEmail", email);
-
+	protected void populateTurnstileAttributes(RenderRequest renderRequest) {
+		renderRequest.setAttribute("turnstileSiteKey", TurnstileVerifier.resolveSiteKey());
 	}
 
 }

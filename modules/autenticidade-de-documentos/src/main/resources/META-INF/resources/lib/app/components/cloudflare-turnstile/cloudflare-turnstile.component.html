@@ -1,0 +1,11 @@
+<div class="turnstile-wrapper">
+	<div #turnstileContainer class="turnstile-container"></div>
+
+	@if (carregando()) {
+		<span class="turnstile-status">Carregando verificação de segurança...</span>
+	}
+
+	@if (erroCarregamento(); as erro) {
+		<span class="turnstile-error" role="alert">{{ erro }}</span>
+	}
+</div>

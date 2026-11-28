@@ -1,0 +1,114 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="documento-form">
+	<div class="form-group">
+		<label for="documentoPdf" class="form-label">
+			Documento (PDF) <span class="required">*</span>
+		</label>
+
+		<input
+			#fileInput
+			id="documentoPdf"
+			type="file"
+			accept=".pdf,application/pdf"
+			class="form-control file-input"
+			[class.is-invalid]="campoInvalido()"
+			(change)="onArquivoChange($event)"
+		/>
+
+		<span class="form-hint">
+			Apenas arquivos no formato PDF (.pdf) com tamanho máximo de 10 MB.
+		</span>
+
+		@if (arquivoSelecionado(); as arquivo) {
+			<div class="file-summary">
+				<strong>Arquivo selecionado:</strong> {{ arquivo.name }}
+				({{ formatarTamanho(arquivo.size) }})
+			</div>
+		}
+
+		@if (obterErroArquivo(); as erro) {
+			<span class="error-feedback">{{ erro }}</span>
+		}
+	</div>
+
+	<div class="form-group">
+		<span class="form-label">
+			Verificação de Segurança <span class="required">*</span>
+		</span>
+
+		<app-cloudflare-turnstile
+			#turnstile
+			(tokenChange)="onTurnstileTokenChange($event)"
+		></app-cloudflare-turnstile>
+
+		@if (obterErroCaptcha(); as erroCaptcha) {
+			<span class="error-feedback">{{ erroCaptcha }}</span>
+		}
+	</div>
+
+	<div class="form-actions">
+		<button type="submit" class="btn btn-primary" [disabled]="consultando()">
+			@if (consultando()) {
+				Consultando...
+			} @else {
+				Consultar
+			}
+		</button>
+
+		<button
+			type="button"
+			class="btn btn-secondary"
+			(click)="limpar()"
+			[disabled]="consultando()"
+		>
+			Limpar
+		</button>
+	</div>
+</form>
+
+@if (mensagemSucesso(); as sucesso) {
+	<div class="alert alert-success" role="alert">
+		<strong>Sucesso:</strong> {{ sucesso }}
+		@if (dadosRetornados(); as dados) {
+			<ul class="response-summary">
+				<li><strong>Arquivo:</strong> {{ dados.nomeArquivo }}</li>
+				<li><strong>Tipo:</strong> {{ dados.tipoConteudo }}</li>
+				<li><strong>Tamanho:</strong> {{ formatarTamanho(dados.tamanhoBytes) }}</li>
+				<li>
+					<strong>Hash SHA-256:</strong>
+					<code class="hash-code">{{ dados.hashSha256 }}</code>
+				</li>
+			</ul>
+		}
+	</div>
+}
+
+@if (mensagemErro(); as erro) {
+	<div class="alert alert-danger" role="alert">
+		<strong>Erro:</strong> {{ erro }}
+	</div>
+}
+
+@if (consultando()) {
+	<div
+		class="fullscreen-loader-overlay"
+		role="status"
+		aria-live="assertive"
+		aria-busy="true"
+		aria-label="Validando documento PDF"
+	>
+		<div class="fullscreen-loader-box">
+			<div class="loader-rings" aria-hidden="true">
+				<span class="loader-ring loader-ring-outer"></span>
+				<span class="loader-ring loader-ring-inner"></span>
+				<span class="loader-core"></span>
+			</div>
+			<h3 class="loader-title">Consultando documento...</h3>
+			<p class="loader-subtitle">
+				Aguarde enquanto validamos o documento PDF no servidor Liferay.
+			</p>
+			<div class="loader-progress-track" aria-hidden="true">
+				<div class="loader-progress-bar"></div>
+			</div>
+		</div>
+	</div>
+}

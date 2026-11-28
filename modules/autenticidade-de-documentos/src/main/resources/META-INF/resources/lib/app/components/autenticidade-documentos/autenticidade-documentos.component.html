@@ -1,0 +1,58 @@
+<div class="autenticidade-card">
+	<div class="autenticidade-header">
+		<h2 class="autenticidade-title">Autenticidade de Documentos</h2>
+		<p class="autenticidade-subtitle">
+			Selecione a forma de consulta desejada para verificar a autenticidade do documento.
+		</p>
+	</div>
+
+	<div class="tabs-nav" role="tablist" aria-label="Modos de verificação de autenticidade">
+		<button
+			type="button"
+			id="tab-validacao"
+			class="tab-button"
+			role="tab"
+			[class.is-active]="abaAtiva() === 'validacao'"
+			[attr.aria-selected]="abaAtiva() === 'validacao'"
+			aria-controls="panel-validacao"
+			(click)="selecionarAba('validacao')"
+		>
+			Validação de Documento
+		</button>
+
+		<button
+			type="button"
+			id="tab-identificador"
+			class="tab-button"
+			role="tab"
+			[class.is-active]="abaAtiva() === 'identificador'"
+			[attr.aria-selected]="abaAtiva() === 'identificador'"
+			aria-controls="panel-identificador"
+			(click)="selecionarAba('identificador')"
+		>
+			Identificador do Arquivo
+		</button>
+	</div>
+
+	<div class="tabs-content">
+		@if (abaAtiva() === 'validacao') {
+			<div
+				id="panel-validacao"
+				role="tabpanel"
+				aria-labelledby="tab-validacao"
+				class="tab-panel"
+			>
+				<app-validacao-documento-form></app-validacao-documento-form>
+			</div>
+		} @else {
+			<div
+				id="panel-identificador"
+				role="tabpanel"
+				aria-labelledby="tab-identificador"
+				class="tab-panel"
+			>
+				<app-identificador-arquivo-form></app-identificador-arquivo-form>
+			</div>
+		}
+	</div>
+</div>

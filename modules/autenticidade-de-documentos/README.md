@@ -1,6 +1,6 @@
 # Autenticidade de Documentos (`autenticidade-de-documentos`)
 
-Módulo híbrido desenvolvido para o **Liferay 7.4 CE**, combinando uma interface **SPA em Angular 21 (Zoneless e Standalone Components)** no front-end com o ecossistema nativo de portlets **OSGi (Java)** no back-end (`MVCPortlet`). O empacotamento final gera um único artefato `.jar` pronto para deploy no servidor Liferay.
+Módulo híbrido desenvolvido para o **Liferay 7.4 CE**, combinando uma interface **SPA em Angular 21 (Zoneless e Standalone Components)** no front-end com portlets e `MVCResourceCommand`s **OSGi (Java)** no back-end, protegido com **Cloudflare Turnstile (CAPTCHA)** validado tanto no front-end quanto no back-end (`siteverify`). O empacotamento final gera um único artefato `.jar` pronto para deploy no servidor Liferay.
 
 ---
 
@@ -10,6 +10,7 @@ Módulo híbrido desenvolvido para o **Liferay 7.4 CE**, combinando uma interfac
 * **Java / JDK:** JDK 21
 * **Gerenciador de Build:** Apache Maven (integrado ao `haroldo-liferay-workspace`)
 * **Front-end:** Angular `^21.0.0` (Zoneless + Standalone Components) + TypeScript `~5.9.0` + RxJS `~7.8.1`
+* **CAPTCHA:** Cloudflare Turnstile (renderização explícita no front-end + validação server-side via `https://challenges.cloudflare.com/turnstile/v0/siteverify`)
 * **Empacotador Front-end:** Angular CLI `^21.0.0` com builder `@angular/build:application` (esbuild / ES Modules)
 * **Node.js (gerenciado via Maven):** `v22.14.0` (`frontend-maven-plugin` `1.15.0`)
 * **Testes Unitários:** Vitest `^5.1.1` + jsdom `^29.1.1` (Angular) e JUnit 5 `5.11.4` + Mockito `5.14.2` (Java)
@@ -17,65 +18,71 @@ Módulo híbrido desenvolvido para o **Liferay 7.4 CE**, combinando uma interfac
 
 ---
 
-## 🚀 Arquitetura
+## 🚀 Funcionalidades e Arquitetura
 
-### 1. Integração com Liferay 7.4 e Navegação SPA (SennaJS)
-Para garantir que a aplicação Angular 21 seja montada corretamente tanto no acesso direto via URL quanto durante a navegação SPA do Liferay (SennaJS):
+A tela principal (`AutenticidadeDocumentosComponent`) organiza a verificação em duas abas independentes, cada uma com formulário próprio, widget **Cloudflare Turnstile** e `MVCResourceCommand` dedicado no backend:
 
-* **Componente Standalone (`lib/app/app.component.ts`):** Define o componente raiz standalone com seletor `<app-autenticidade-de-documentos>` contendo o banner de usuário autenticado (`<app-usuario-autenticado>`) e o `<router-outlet></router-outlet>`.
-* **Bootstrap controlado (`lib/main.ts`):** Usa `bootstrapApplication` com `provideZonelessChangeDetection()`, `provideHttpClient()`, `provideRouter(appRoutes, withHashLocation())` e `PORTLET_CONFIG`. Expõe `window.mountAutenticidadeDeDocumentosPortlet`, que protege contra montagens concorrentes (`isMounting`), destrói instâncias anteriores (`appRef.destroy()`) e limpa o elemento host antes do novo bootstrap.
-* **Carregamento dinâmico no JSP (`view.jsp`):** Gera as `<portlet:resourceURL>` (`/cadastro/salvar` e `/cadastro/estados`), injeta os atributos `data-salvar-cadastro-url`, `data-obter-estados-url`, `data-portlet-namespace`, `data-usuario-autenticado`, `data-usuario-nome` e `data-usuario-email` em `<app-autenticidade-de-documentos>` e executa um `<script data-senna-track="temporary">` que carrega `<%= request.getContextPath() %>/dist/main.js` via `import()` nativo (ES Module) e chama `window.mountAutenticidadeDeDocumentosPortlet()` a cada navegação.
+1. **Aba `Validação de Documento`** (`ValidacaoDocumentoFormComponent`)
+   * Campo de upload de documento que aceita exclusivamente arquivos **PDF** (`accept=".pdf,application/pdf"`), com validação no front-end e no back-end (extensão `.pdf`, MIME type, tamanho máximo de 10 MB e assinatura binária `%PDF-`).
+   * Widget **Cloudflare Turnstile** obrigatório (resetado automaticamente após cada consulta ou limpeza).
+   * Botões **Consultar** e **Limpar**.
+   * `MVCResourceCommand` dedicado: `ValidarDocumentoMVCResourceCommand` (`mvc.command.name=/documento/validar`), que recebe o arquivo e `turnstileToken` via `multipart/form-data`, valida o PDF e o token na Cloudflare (`siteverify`) e retorna os metadados e o hash SHA-256 em JSON.
+
+2. **Aba `Identificador do Arquivo`** (`IdentificadorArquivoFormComponent`)
+   * Formulário com dois campos: **Código Verificador** e **Código CRC**, com validação de obrigatoriedade, tamanho e caracteres permitidos.
+   * Widget **Cloudflare Turnstile** obrigatório (resetado automaticamente após cada consulta ou limpeza).
+   * Botões **Consultar** e **Limpar**.
+   * `MVCResourceCommand` dedicado: `ConsultarIdentificadorMVCResourceCommand` (`mvc.command.name=/documento/identificador`), que recebe `codigoVerificador`, `codigoCrc` e `turnstileToken` em JSON, valida os códigos e o token na Cloudflare (`siteverify`) e retorna o resultado em JSON.
 
 ---
 
-## 🧭 Roteamento Interno no Angular (`HashLocationStrategy`)
+## 🛡️ Configuração do Cloudflare Turnstile (Testes e Produção)
 
-* `''` ➔ `CadastroFormComponent`: tela inicial com o formulário de cadastro (Nome/Razão Social, CPF/CNPJ, Telefone, Data de Nascimento e Estado), carregamento automático dos estados brasileiros via `MVCResourceCommand` (`/cadastro/estados`), animação de carregamento em tela cheia e envio do `CadastroDTO` para `/cadastro/salvar`.
-* `'teste-rotas'` ➔ `TesteRotasComponent`: tela dedicada para validar o roteamento interno do Angular.
-* `'**'` ➔ redireciona automaticamente para a rota padrão (`''`).
+Por padrão, o módulo utiliza as **chaves oficiais de teste da Cloudflare** (que funcionam em `localhost` e sempre passam na validação):
 
----
+* **Site Key (pública, enviada ao front-end):** `1x00000000000000000000AA`
+* **Secret Key (privada, usada somente no backend Java):** `1x0000000000000000000000000000000AA`
 
-## 🧪 Testes Unitários (Front-end e Back-end)
+Para testar cenários específicos (ex.: desafio interativo `3x00000000000000000000FF`, falha forçada `2x00000000000000000000AB` / `2x0000000000000000000000000000000AA`) ou configurar chaves de produção, basta definir as propriedades (ordem de precedência: JVM `-D` > variável de ambiente > `portal-ext.properties`):
 
-### Front-end Angular 21 (`Vitest` + `jsdom`)
-```bash
-mvn frontend:npm -Dfrontend.npm.arguments=test
+```properties
+# portal-ext.properties
+autenticidade.documentos.turnstile.site.key=SUA_SITE_KEY
+autenticidade.documentos.turnstile.secret.key=SUA_SECRET_KEY
 ```
+
+Ou via variáveis de ambiente:
+* `TURNSTILE_SITE_KEY`
+* `TURNSTILE_SECRET_KEY`
+
+---
+
+## 🧪 Testes Unitários
 
 ### Back-end Java 21 (`JUnit 5` + `Mockito 5`)
 ```bash
 mvn test
 ```
 
+### Front-end Angular 21 (`Vitest` + `jsdom`)
+```bash
+mvn frontend:npm -Dfrontend.npm.arguments=test
+```
+
 ---
 
-## 📦 Como Compilar e Gerar o Pacote `.jar`
+## 📦 Compilação e Deploy no Liferay 7.4
 
-Na raiz do módulo (`modules/autenticidade-de-documentos`), execute:
+Na raiz do workspace ou dentro de `modules/autenticidade-de-documentos`:
 
 ```bash
 mvn clean package
 ```
 
-Para compilar e copiar automaticamente o `.jar` para a pasta `deploy` configurada no `pom.xml`:
+Para compilar e copiar automaticamente o `.jar` para `${liferay.deploy.dir}`:
 
 ```bash
 mvn clean package -Pdeploy
 ```
 
-> **Dica:** Caso precise compilar o módulo isoladamente (fora do `pom.xml` pai do workspace), adicione o profile `-Pstandalone`.
-
-O pacote final será gerado em:
-```text
-target/autenticidade-de-documentos-1.3.0.jar
-```
-
----
-
-## 🚢 Deploy no Liferay 7.4
-
-* **Via Maven (automático):** Execute `mvn clean package -Pdeploy` (é possível sobrescrever o caminho do servidor com `-Dliferay.home=/caminho/do/liferay`).
-* **Manual:** Copie o arquivo `target/autenticidade-de-documentos-1.3.0.jar` para a pasta `${LIFERAY_HOME}/deploy` da sua instância Liferay 7.4.
-
-Após o processamento pelo container OSGi, o portlet **Autenticidade de Documentos** estará disponível na categoria **Angular** (configurada via `com.liferay.portlet.display-category=Angular` em `AutenticidadeDeDocumentosPortlet.java`) para ser adicionado a qualquer página do portal.
+O pacote final é gerado em `target/autenticidade-de-documentos-1.3.0.jar` e disponibiliza o portlet **Autenticidade de Documentos** na categoria **Angular**.
