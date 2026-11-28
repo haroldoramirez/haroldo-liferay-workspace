@@ -22,15 +22,13 @@ import { PORTLET_CONFIG } from '../../tokens/portlet-config.token';
 	styleUrl: './cloudflare-turnstile.component.css'
 })
 export class CloudflareTurnstileComponent implements AfterViewInit, OnDestroy {
+	
 	private readonly portletConfig = inject(PORTLET_CONFIG);
 	private readonly scriptLoader = inject(TurnstileScriptLoaderService);
 
 	readonly siteKey = input<string | null>(null);
 	readonly tokenChange = output<string | null>();
-
-	readonly container =
-		viewChild.required<ElementRef<HTMLDivElement>>('turnstileContainer');
-
+	readonly container = viewChild.required<ElementRef<HTMLDivElement>>('turnstileContainer');
 	readonly carregando = signal(false);
 	readonly erroCarregamento = signal<string | null>(null);
 
@@ -39,6 +37,7 @@ export class CloudflareTurnstileComponent implements AfterViewInit, OnDestroy {
 	private destroyed = false;
 
 	ngAfterViewInit(): void {
+		
 		const effectiveSiteKey = (
 			this.siteKey() ||
 			this.portletConfig.turnstileSiteKey ||
@@ -102,6 +101,7 @@ export class CloudflareTurnstileComponent implements AfterViewInit, OnDestroy {
 	}
 
 	private renderWidget(api: TurnstileApi, sitekey: string): void {
+		
 		const host = this.container().nativeElement;
 		host.innerHTML = '';
 
@@ -132,5 +132,6 @@ export class CloudflareTurnstileComponent implements AfterViewInit, OnDestroy {
 				);
 			}
 		});
+		
 	}
 }

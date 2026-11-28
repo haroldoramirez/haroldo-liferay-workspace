@@ -17,6 +17,7 @@ import { CloudflareTurnstileComponent } from '../cloudflare-turnstile/cloudflare
 	styleUrl: './identificador-arquivo-form.component.css'
 })
 export class IdentificadorArquivoFormComponent {
+	
 	private readonly fb = inject(FormBuilder);
 	private readonly autenticidadeService = inject(AutenticidadeDocumentoService);
 
@@ -37,10 +38,12 @@ export class IdentificadorArquivoFormComponent {
 	});
 
 	onTurnstileTokenChange(token: string | null): void {
+		
 		const control = this.form.controls.turnstileToken;
 		control.setValue(token ?? '');
 		control.markAsDirty();
 		control.updateValueAndValidity();
+		
 	}
 
 	campoInvalido(campo: keyof typeof this.form.controls): boolean {
@@ -49,12 +52,15 @@ export class IdentificadorArquivoFormComponent {
 	}
 
 	obterErroCampo(campo: keyof typeof this.form.controls): string | null {
+		
 		const control = this.form.controls[campo];
+		
 		if (!control.invalid || (!control.dirty && !control.touched)) {
 			return null;
 		}
 
 		const errors = control.errors;
+		
 		if (!errors) {
 			return null;
 		}
@@ -76,9 +82,11 @@ export class IdentificadorArquivoFormComponent {
 		}
 
 		return 'Valor inválido.';
+		
 	}
 
 	onSubmit(): void {
+		
 		this.mensagemSucesso.set(null);
 		this.mensagemErro.set(null);
 		this.dadosRetornados.set(null);
@@ -89,6 +97,7 @@ export class IdentificadorArquivoFormComponent {
 		}
 
 		const raw = this.form.getRawValue();
+		
 		const dto: IdentificadorArquivoDTO = {
 			codigoVerificador: raw.codigoVerificador.trim(),
 			codigoCrc: raw.codigoCrc.trim(),

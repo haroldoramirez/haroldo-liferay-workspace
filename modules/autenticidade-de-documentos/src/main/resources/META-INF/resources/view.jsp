@@ -5,7 +5,7 @@
 <portlet:resourceURL id="/documento/identificador" var="consultarIdentificadorURL" />
 
 <%
-String turnstileSiteKey = (String)renderRequest.getAttribute("turnstileSiteKey");
+	String turnstileSiteKey = (String) renderRequest.getAttribute("turnstileSiteKey");
 %>
 
 <app-autenticidade-de-documentos
