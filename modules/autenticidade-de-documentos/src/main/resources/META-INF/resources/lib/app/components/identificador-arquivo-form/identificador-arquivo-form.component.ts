@@ -108,18 +108,23 @@ export class IdentificadorArquivoFormComponent {
 
 		this.autenticidadeService.consultarIdentificador(dto).subscribe({
 			next: (response: IdentificadorArquivoResponseDTO) => {
+				
 				this.consultando.set(false);
 				this.resetarCaptcha();
+				
 				if (response.success) {
+					
 					this.mensagemSucesso.set(
 						response.message || 'Identificador consultado com sucesso!'
 					);
+					
 					this.dadosRetornados.set(
 						response.dados ?? {
 							codigoVerificador: dto.codigoVerificador,
 							codigoCrc: dto.codigoCrc
 						}
 					);
+					
 				} else {
 					this.mensagemErro.set(
 						response.message || 'Não foi possível consultar o identificador.'

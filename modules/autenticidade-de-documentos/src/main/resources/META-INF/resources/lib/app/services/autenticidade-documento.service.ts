@@ -14,13 +14,12 @@ declare const Liferay: { authToken?: string } | undefined;
 	providedIn: 'root'
 })
 export class AutenticidadeDocumentoService {
+	
 	private readonly http = inject(HttpClient);
 	private readonly portletConfig = inject(PORTLET_CONFIG);
 
-	validarDocumento(
-		arquivo: File,
-		turnstileToken: string
-	): Observable<ValidacaoDocumentoResponseDTO> {
+	validarDocumento(arquivo: File, turnstileToken: string): Observable<ValidacaoDocumentoResponseDTO> {
+		
 		const url = this.portletConfig.validarDocumentoUrl;
 
 		if (!url) {
@@ -33,6 +32,7 @@ export class AutenticidadeDocumentoService {
 		}
 
 		const formData = new FormData();
+		
 		formData.append('arquivo', arquivo, arquivo.name);
 		formData.append('turnstileToken', turnstileToken);
 
@@ -47,11 +47,11 @@ export class AutenticidadeDocumentoService {
 		return this.http.post<ValidacaoDocumentoResponseDTO>(url, formData, {
 			headers
 		});
+		
 	}
 
-	consultarIdentificador(
-		dto: IdentificadorArquivoDTO
-	): Observable<IdentificadorArquivoResponseDTO> {
+	consultarIdentificador(dto: IdentificadorArquivoDTO): Observable<IdentificadorArquivoResponseDTO> {
+		
 		const url = this.portletConfig.consultarIdentificadorUrl;
 
 		if (!url) {
@@ -76,4 +76,5 @@ export class AutenticidadeDocumentoService {
 			headers
 		});
 	}
+	
 }

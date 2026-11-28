@@ -11,16 +11,19 @@ let appRef: ApplicationRef | null = null;
 let isMounting = false;
 
 async function mountAngularApp(config?: Partial<PortletConfig>) {
+	
 	if (isMounting) {
 		return;
 	}
 
 	const hostElement = document.querySelector('app-autenticidade-de-documentos');
+	
 	if (!hostElement) {
 		return;
 	}
 
 	const portletConfig: PortletConfig = {
+		
 		validarDocumentoUrl:
 			config?.validarDocumentoUrl ||
 			hostElement.getAttribute('data-validar-documento-url') ||
@@ -37,11 +40,13 @@ async function mountAngularApp(config?: Partial<PortletConfig>) {
 			config?.turnstileSiteKey ||
 			hostElement.getAttribute('data-turnstile-site-key') ||
 			''
+			
 	};
 
 	isMounting = true;
 
 	try {
+		
 		if (appRef) {
 			appRef.destroy();
 			appRef = null;
