@@ -29,28 +29,35 @@ import javax.servlet.http.HttpServletResponse;
 import org.osgi.service.component.annotations.Component;
 
 /**
- * ResourceCommand exclusivo para consultar na internet (API oficial do IBGE)
- * a lista de estados brasileiros e retornar o resultado em JSON ao front-end Angular.
+ * ResourceCommand exclusivo para consultar na internet (API oficial do IBGE) a
+ * lista de estados brasileiros e retornar o resultado em JSON ao front-end
+ * Angular.
  */
 @Component(
-	immediate = true,
+	immediate = true, 
 	property = {
-		"javax.portlet.name=" + AngularLiferayStartPortletKeys.AngularLiferayStartPortlet,
-		"mvc.command.name=" + AngularLiferayStartPortletKeys.RESOURCE_OBTER_ESTADOS
-	},
+		"javax.portlet.name=" + AngularLiferayStartPortletKeys.AngularLiferayStartPortlet, 
+		"mvc.command.name=" + AngularLiferayStartPortletKeys.RESOURCE_OBTER_ESTADOS }, 
 	service = MVCResourceCommand.class
 )
 public class ObterEstadosMVCResourceCommand extends BaseMVCResourceCommand {
+	
+	private static final Log _log = LogFactoryUtil.getLog(ObterEstadosMVCResourceCommand.class);
+	
+	private static final int _CONNECT_TIMEOUT_MS = 10000;
+	private static final String _IBGE_ESTADOS_URL = "https://servicodados.ibge.gov.br/api/v1/localidades/estados?orderBy=nome";
+	private static final int _READ_TIMEOUT_MS = 10000;
+	private static final long _SIMULATED_DELAY_MS = 1500L;
 
 	@Override
-	protected void doServeResource(
-			ResourceRequest resourceRequest, ResourceResponse resourceResponse)
-		throws Exception {
+	protected void doServeResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse) throws Exception {
 
 		HttpURLConnection connection = null;
 
 		try {
+			
 			long delayMs = getDelayMs();
+			
 			if (delayMs > 0) {
 				Thread.sleep(delayMs);
 			}
@@ -61,21 +68,17 @@ public class ObterEstadosMVCResourceCommand extends BaseMVCResourceCommand {
 			connection.setConnectTimeout(_CONNECT_TIMEOUT_MS);
 			connection.setReadTimeout(_READ_TIMEOUT_MS);
 			connection.setRequestProperty("Accept", ContentTypes.APPLICATION_JSON);
-			connection.setRequestProperty(
-				"User-Agent", "Liferay-Angular-Start-Portlet/1.3.0");
+			connection.setRequestProperty("User-Agent", "Liferay-Angular-Start-Portlet/1.3.0");
 
 			int statusCode = connection.getResponseCode();
 
 			if (statusCode != HttpServletResponse.SC_OK) {
-				String errorMessage =
-					"Falha ao consultar a API de estados do IBGE (HTTP " +
-						statusCode + ").";
+				String errorMessage = "Falha ao consultar a API de estados do IBGE (HTTP " + statusCode + ").";
 
 				_log.error(errorMessage);
 
-				writeJsonResponse(
-					resourceResponse, HttpServletResponse.SC_BAD_GATEWAY,
-					buildErrorResponse(errorMessage));
+				writeJsonResponse(resourceResponse, HttpServletResponse.SC_BAD_GATEWAY,
+						buildErrorResponse(errorMessage));
 
 				return;
 			}
@@ -83,10 +86,8 @@ public class ObterEstadosMVCResourceCommand extends BaseMVCResourceCommand {
 			String body = readStream(connection.getInputStream());
 
 			if (Validator.isBlank(body)) {
-				writeJsonResponse(
-					resourceResponse, HttpServletResponse.SC_BAD_GATEWAY,
-					buildErrorResponse(
-						"A API de estados retornou uma resposta vazia."));
+				writeJsonResponse(resourceResponse, HttpServletResponse.SC_BAD_GATEWAY,
+						buildErrorResponse("A API de estados retornou uma resposta vazia."));
 
 				return;
 			}
@@ -98,18 +99,15 @@ public class ObterEstadosMVCResourceCommand extends BaseMVCResourceCommand {
 				JSONObject item = ibgeEstadosArray.getJSONObject(i);
 				EstadoDTO estadoDTO = EstadoDTO.fromIbgeJSONObject(item);
 
-				if (Validator.isNotNull(estadoDTO.getSigla()) &&
-					Validator.isNotNull(estadoDTO.getNome())) {
+				if (Validator.isNotNull(estadoDTO.getSigla()) && Validator.isNotNull(estadoDTO.getNome())) {
 
 					estadosResponseArray.put(estadoDTO.toJSONObject());
 				}
 			}
 
 			if (estadosResponseArray.length() == 0) {
-				writeJsonResponse(
-					resourceResponse, HttpServletResponse.SC_BAD_GATEWAY,
-					buildErrorResponse(
-						"Nenhum estado brasileiro foi retornado pelo serviço externo."));
+				writeJsonResponse(resourceResponse, HttpServletResponse.SC_BAD_GATEWAY,
+						buildErrorResponse("Nenhum estado brasileiro foi retornado pelo serviço externo."));
 
 				return;
 			}
@@ -120,37 +118,23 @@ public class ObterEstadosMVCResourceCommand extends BaseMVCResourceCommand {
 			responseJSON.put("message", "Estados carregados com sucesso.");
 			responseJSON.put("estados", estadosResponseArray);
 
-			writeJsonResponse(
-				resourceResponse, HttpServletResponse.SC_OK, responseJSON);
-		}
-		catch (InterruptedException interruptedException) {
+			writeJsonResponse(resourceResponse, HttpServletResponse.SC_OK, responseJSON);
+		} catch (InterruptedException interruptedException) {
 			Thread.currentThread().interrupt();
 
-			_log.error(
-				"Requisição interrompida durante o delay do ResourceCommand /cadastro/estados",
-				interruptedException);
+			_log.error("Requisição interrompida durante o delay do ResourceCommand /cadastro/estados",
+					interruptedException);
 
-			writeJsonResponse(
-				resourceResponse, HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-				buildErrorResponse(
-					"Carregamento dos estados interrompido no servidor."));
-		}
-		catch (Exception exception) {
-			_log.error(
-				"Erro ao obter a lista de estados brasileiros na API externa do IBGE",
-				exception);
+			writeJsonResponse(resourceResponse, HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+					buildErrorResponse("Carregamento dos estados interrompido no servidor."));
+		} catch (Exception exception) {
+			_log.error("Erro ao obter a lista de estados brasileiros na API externa do IBGE", exception);
 
-			String detail = Validator.isNotNull(exception.getMessage())
-				? " (" + exception.getMessage() + ")"
-				: "";
+			String detail = Validator.isNotNull(exception.getMessage()) ? " (" + exception.getMessage() + ")" : "";
 
-			writeJsonResponse(
-				resourceResponse, HttpServletResponse.SC_BAD_GATEWAY,
-				buildErrorResponse(
-					"Não foi possível obter a lista de estados brasileiros no serviço externo" +
-						detail + "."));
-		}
-		finally {
+			writeJsonResponse(resourceResponse, HttpServletResponse.SC_BAD_GATEWAY, buildErrorResponse(
+					"Não foi possível obter a lista de estados brasileiros no serviço externo" + detail + "."));
+		} finally {
 			if (connection != null) {
 				connection.disconnect();
 			}
@@ -169,8 +153,7 @@ public class ObterEstadosMVCResourceCommand extends BaseMVCResourceCommand {
 	private String readStream(InputStream inputStream) throws IOException {
 		StringBuilder sb = new StringBuilder();
 
-		try (BufferedReader reader = new BufferedReader(
-				new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
+		try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
 
 			String line;
 			while ((line = reader.readLine()) != null) {
@@ -181,13 +164,9 @@ public class ObterEstadosMVCResourceCommand extends BaseMVCResourceCommand {
 		return sb.toString();
 	}
 
-	private void writeJsonResponse(
-			ResourceResponse resourceResponse, int statusCode,
-			JSONObject jsonObject)
-		throws IOException {
+	private void writeJsonResponse(ResourceResponse resourceResponse, int statusCode, JSONObject jsonObject) throws IOException {
 
-		resourceResponse.setProperty(
-			ResourceResponse.HTTP_STATUS_CODE, String.valueOf(statusCode));
+		resourceResponse.setProperty(ResourceResponse.HTTP_STATUS_CODE, String.valueOf(statusCode));
 		resourceResponse.setContentType(ContentTypes.APPLICATION_JSON);
 		resourceResponse.setCharacterEncoding("UTF-8");
 
@@ -205,19 +184,7 @@ public class ObterEstadosMVCResourceCommand extends BaseMVCResourceCommand {
 	}
 
 	protected HttpURLConnection openConnection(String url) throws IOException {
-		return (HttpURLConnection)URI.create(url).toURL().openConnection();
+		return (HttpURLConnection) URI.create(url).toURL().openConnection();
 	}
-
-	private static final int _CONNECT_TIMEOUT_MS = 10000;
-
-	private static final String _IBGE_ESTADOS_URL =
-		"https://servicodados.ibge.gov.br/api/v1/localidades/estados?orderBy=nome";
-
-	private static final int _READ_TIMEOUT_MS = 10000;
-
-	private static final long _SIMULATED_DELAY_MS = 1500L;
-
-	private static final Log _log = LogFactoryUtil.getLog(
-		ObterEstadosMVCResourceCommand.class);
 
 }
