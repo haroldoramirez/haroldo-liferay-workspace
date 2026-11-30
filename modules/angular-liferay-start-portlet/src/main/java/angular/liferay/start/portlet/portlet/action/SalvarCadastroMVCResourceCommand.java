@@ -30,12 +30,19 @@ import org.osgi.service.component.annotations.Component;
  * ResourceCommand responsável por receber o CadastroDTO enviado pelo front-end
  * Angular 21, validar os campos no backend e retornar uma resposta JSON.
  */
-@Component(immediate = true, property = {
-	"javax.portlet.name=" + AngularLiferayStartPortletKeys.AngularLiferayStartPortlet, 
-	"mvc.command.name=" + AngularLiferayStartPortletKeys.RESOURCE_SALVAR_CADASTRO }, 
+@Component(
+	immediate = true, 
+	property = {
+		"javax.portlet.name=" + AngularLiferayStartPortletKeys.AngularLiferayStartPortlet, 
+		"mvc.command.name=" + AngularLiferayStartPortletKeys.RESOURCE_SALVAR_CADASTRO 
+	}, 
 	service = MVCResourceCommand.class
 )
 public class SalvarCadastroMVCResourceCommand extends BaseMVCResourceCommand {
+	
+	private static final Log _log = LogFactoryUtil.getLog(SalvarCadastroMVCResourceCommand.class);
+	
+	private static final long _SIMULATED_DELAY_MS = 3000L;
 
 	@Override
 	protected void doServeResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse) throws Exception {
@@ -46,6 +53,7 @@ public class SalvarCadastroMVCResourceCommand extends BaseMVCResourceCommand {
 		try {
 
 			long delayMs = getDelayMs();
+			
 			if (delayMs > 0) {
 				Thread.sleep(delayMs);
 			}
@@ -67,6 +75,7 @@ public class SalvarCadastroMVCResourceCommand extends BaseMVCResourceCommand {
 
 			JSONObject requestJSON = JSONFactoryUtil.createJSONObject(payload);
 			CadastroDTO cadastroDTO = CadastroDTO.fromJSONObject(requestJSON);
+			cadastroDTO.setHash(requestHash);
 
 			Map<String, String> validationErrors = CadastroValidator.validate(cadastroDTO);
 
@@ -142,9 +151,5 @@ public class SalvarCadastroMVCResourceCommand extends BaseMVCResourceCommand {
 	protected long getDelayMs() {
 		return _SIMULATED_DELAY_MS;
 	}
-
-	private static final long _SIMULATED_DELAY_MS = 3000L;
-
-	private static final Log _log = LogFactoryUtil.getLog(SalvarCadastroMVCResourceCommand.class);
 
 }

@@ -147,7 +147,8 @@ describe('CadastroFormComponent', () => {
 				telefone: '11987654321',
 				cpfCnpj: '52998224725',
 				dataNascimento: '1990-05-15',
-				estado: 'SP'
+				estado: 'SP',
+				hash: 'b'.repeat(64)
 			}
 		});
 		submit$.complete();
@@ -158,6 +159,7 @@ describe('CadastroFormComponent', () => {
 		).toBeNull();
 		expect(component.mensagemSucesso()).toBe('Cadastro salvo com sucesso!');
 		expect(component.hashRequisicao()).toBe('b'.repeat(64));
+		expect(component.dadosRetornados()?.hash).toBe('b'.repeat(64));
 		expect(fixture.nativeElement.textContent).toContain('b'.repeat(64));
 	});
 

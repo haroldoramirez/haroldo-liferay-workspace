@@ -176,14 +176,19 @@ export class CadastroFormComponent implements OnInit {
 		this.cadastroService.enviarCadastro(dto).subscribe({
 			next: (response: CadastroResponseDTO) => {
 				this.enviando.set(false);
-				if (response.hash) {
-					this.hashRequisicao.set(response.hash);
+				const hashGerado = response.dados?.hash ?? response.hash ?? null;
+				if (hashGerado) {
+					this.hashRequisicao.set(hashGerado);
 				}
 				if (response.success) {
 					this.mensagemSucesso.set(
 						response.message || 'Cadastro enviado com sucesso!'
 					);
-					this.dadosRetornados.set(response.dados ?? dto);
+					const dadosComHash: CadastroDTO = {
+						...(response.dados ?? dto),
+						...(hashGerado ? { hash: hashGerado } : {})
+					};
+					this.dadosRetornados.set(dadosComHash);
 				} else {
 					this.mensagemErro.set(
 						response.message || 'Não foi possível processar o cadastro.'
@@ -192,8 +197,12 @@ export class CadastroFormComponent implements OnInit {
 			},
 			error: (err: HttpErrorResponse | Error) => {
 				this.enviando.set(false);
-				if (err instanceof HttpErrorResponse && err.error?.hash) {
-					this.hashRequisicao.set(err.error.hash);
+				const hashErro =
+					err instanceof HttpErrorResponse
+						? (err.error?.dados?.hash ?? err.error?.hash ?? null)
+						: null;
+				if (hashErro) {
+					this.hashRequisicao.set(hashErro);
 				}
 				if (err instanceof HttpErrorResponse && err.error?.message) {
 					this.mensagemErro.set(err.error.message);

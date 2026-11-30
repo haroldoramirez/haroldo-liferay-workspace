@@ -85,6 +85,7 @@ class SalvarCadastroMVCResourceCommandTest {
 		assertEquals("52998224725", dados.getString("cpfCnpj"));
 		assertEquals("1995-06-12", dados.getString("dataNascimento"));
 		assertEquals("SP", dados.getString("estado"));
+		assertEquals(hash, dados.getString("hash"));
 	}
 
 	@Test

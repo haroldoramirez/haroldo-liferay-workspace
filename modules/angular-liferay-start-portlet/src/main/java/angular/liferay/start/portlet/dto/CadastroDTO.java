@@ -18,6 +18,7 @@ public class CadastroDTO implements Serializable {
 	private String cpfCnpj;
 	private String dataNascimento;
 	private String estado;
+	private String hash;
 
 	public CadastroDTO() {
 	}
@@ -26,11 +27,19 @@ public class CadastroDTO implements Serializable {
 		String nomeRazaoSocial, String telefone, String cpfCnpj,
 		String dataNascimento, String estado) {
 
+		this(nomeRazaoSocial, telefone, cpfCnpj, dataNascimento, estado, null);
+	}
+
+	public CadastroDTO(
+		String nomeRazaoSocial, String telefone, String cpfCnpj,
+		String dataNascimento, String estado, String hash) {
+
 		this.nomeRazaoSocial = nomeRazaoSocial;
 		this.telefone = telefone;
 		this.cpfCnpj = cpfCnpj;
 		this.dataNascimento = dataNascimento;
 		this.estado = estado;
+		this.hash = hash;
 	}
 
 	public static CadastroDTO fromJSONObject(JSONObject jsonObject) {
@@ -45,6 +54,7 @@ public class CadastroDTO implements Serializable {
 		dto.setCpfCnpj(jsonObject.getString("cpfCnpj", "").replaceAll("\\D", ""));
 		dto.setDataNascimento(jsonObject.getString("dataNascimento", "").trim());
 		dto.setEstado(jsonObject.getString("estado", "").trim().toUpperCase());
+		dto.setHash(jsonObject.getString("hash", "").trim());
 
 		return dto;
 	}
@@ -57,6 +67,7 @@ public class CadastroDTO implements Serializable {
 		jsonObject.put("cpfCnpj", cpfCnpj);
 		jsonObject.put("dataNascimento", dataNascimento);
 		jsonObject.put("estado", estado);
+		jsonObject.put("hash", hash);
 
 		return jsonObject;
 	}
@@ -101,6 +112,14 @@ public class CadastroDTO implements Serializable {
 		this.estado = estado;
 	}
 
+	public String getHash() {
+		return hash;
+	}
+
+	public void setHash(String hash) {
+		this.hash = hash;
+	}
+
 	@Override
 	public String toString() {
 		return "CadastroDTO{" +
@@ -109,6 +128,7 @@ public class CadastroDTO implements Serializable {
 			", cpfCnpj='" + cpfCnpj + '\'' +
 			", dataNascimento='" + dataNascimento + '\'' +
 			", estado='" + estado + '\'' +
+			", hash='" + hash + '\'' +
 			'}';
 	}
 

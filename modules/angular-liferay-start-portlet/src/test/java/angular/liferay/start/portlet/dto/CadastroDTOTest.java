@@ -26,7 +26,8 @@ class CadastroDTOTest {
 			"\"telefone\":\"(11) 98765-4321\"," +
 			"\"cpfCnpj\":\"529.982.247-25\"," +
 			"\"dataNascimento\":\" 1990-05-15 \"," +
-			"\"estado\":\" sp \"}");
+			"\"estado\":\" sp \"," +
+			"\"hash\":\" abc123hash \"}");
 
 		CadastroDTO dto = CadastroDTO.fromJSONObject(json);
 
@@ -35,6 +36,7 @@ class CadastroDTOTest {
 		assertEquals("52998224725", dto.getCpfCnpj());
 		assertEquals("1990-05-15", dto.getDataNascimento());
 		assertEquals("SP", dto.getEstado());
+		assertEquals("abc123hash", dto.getHash());
 	}
 
 	@Test
@@ -46,13 +48,14 @@ class CadastroDTOTest {
 		assertNull(dto.getCpfCnpj());
 		assertNull(dto.getDataNascimento());
 		assertNull(dto.getEstado());
+		assertNull(dto.getHash());
 	}
 
 	@Test
 	void deveSerializarParaJSONObjectEToString() {
 		CadastroDTO dto = new CadastroDTO(
 			"Empresa Exemplo Ltda", "1133334444", "11222333000181",
-			"2000-01-10", "MG");
+			"2000-01-10", "MG", "hash-teste-123");
 
 		JSONObject json = dto.toJSONObject();
 
@@ -61,8 +64,10 @@ class CadastroDTOTest {
 		assertEquals("11222333000181", json.getString("cpfCnpj"));
 		assertEquals("2000-01-10", json.getString("dataNascimento"));
 		assertEquals("MG", json.getString("estado"));
+		assertEquals("hash-teste-123", json.getString("hash"));
 		assertTrue(dto.toString().contains("Empresa Exemplo Ltda"));
 		assertTrue(dto.toString().contains("MG"));
+		assertTrue(dto.toString().contains("hash-teste-123"));
 	}
 
 }

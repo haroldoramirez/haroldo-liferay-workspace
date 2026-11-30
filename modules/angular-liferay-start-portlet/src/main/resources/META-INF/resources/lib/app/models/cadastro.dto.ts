@@ -22,6 +22,7 @@ export interface CadastroDTO {
 	cpfCnpj: string;
 	dataNascimento: string;
 	estado: string;
+	hash?: string;
 }
 
 export interface CadastroResponseDTO {
