@@ -75,6 +75,9 @@ class SalvarCadastroMVCResourceCommandTest {
 			responseBody.toString());
 
 		assertTrue(result.getBoolean("success"));
+		String hash = result.getString("hash");
+		assertNotNull(hash);
+		assertTrue(hash.matches("^[0-9a-f]{64}$"));
 		JSONObject dados = result.getJSONObject("dados");
 		assertNotNull(dados);
 		assertEquals("Ana Pereira", dados.getString("nomeRazaoSocial"));
@@ -104,6 +107,7 @@ class SalvarCadastroMVCResourceCommandTest {
 			responseBody.toString());
 
 		assertFalse(result.getBoolean("success"));
+		assertTrue(result.getString("hash").matches("^[0-9a-f]{64}$"));
 		JSONObject errors = result.getJSONObject("errors");
 		assertNotNull(errors);
 		assertTrue(errors.has("nomeRazaoSocial"));

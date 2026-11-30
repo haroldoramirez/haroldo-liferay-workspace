@@ -27,6 +27,7 @@ export interface CadastroDTO {
 export interface CadastroResponseDTO {
 	success: boolean;
 	message: string;
+	hash?: string;
 	dados?: CadastroDTO;
 	errors?: Record<string, string>;
 }

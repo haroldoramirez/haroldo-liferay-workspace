@@ -141,6 +141,7 @@ describe('CadastroFormComponent', () => {
 		submit$.next({
 			success: true,
 			message: 'Cadastro salvo com sucesso!',
+			hash: 'b'.repeat(64),
 			dados: {
 				nomeRazaoSocial: 'Maria da Silva',
 				telefone: '11987654321',
@@ -156,6 +157,8 @@ describe('CadastroFormComponent', () => {
 			fixture.nativeElement.querySelector('.fullscreen-loader-overlay')
 		).toBeNull();
 		expect(component.mensagemSucesso()).toBe('Cadastro salvo com sucesso!');
+		expect(component.hashRequisicao()).toBe('b'.repeat(64));
+		expect(fixture.nativeElement.textContent).toContain('b'.repeat(64));
 	});
 
 	it('deve navegar para a página de teste de rotas ao clicar no botão Testar Rotas', () => {

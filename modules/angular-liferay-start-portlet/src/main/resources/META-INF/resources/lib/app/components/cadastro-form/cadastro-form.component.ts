@@ -34,6 +34,7 @@ export class CadastroFormComponent implements OnInit {
 	readonly enviando = signal(false);
 	readonly mensagemSucesso = signal<string | null>(null);
 	readonly mensagemErro = signal<string | null>(null);
+	readonly hashRequisicao = signal<string | null>(null);
 	readonly dadosRetornados = signal<CadastroDTO | null>(null);
 	readonly dataMaxima = new Date().toISOString().split('T')[0];
 
@@ -153,6 +154,7 @@ export class CadastroFormComponent implements OnInit {
 		
 		this.mensagemSucesso.set(null);
 		this.mensagemErro.set(null);
+		this.hashRequisicao.set(null);
 		this.dadosRetornados.set(null);
 
 		if (this.form.invalid) {
@@ -174,6 +176,9 @@ export class CadastroFormComponent implements OnInit {
 		this.cadastroService.enviarCadastro(dto).subscribe({
 			next: (response: CadastroResponseDTO) => {
 				this.enviando.set(false);
+				if (response.hash) {
+					this.hashRequisicao.set(response.hash);
+				}
 				if (response.success) {
 					this.mensagemSucesso.set(
 						response.message || 'Cadastro enviado com sucesso!'
@@ -187,6 +192,9 @@ export class CadastroFormComponent implements OnInit {
 			},
 			error: (err: HttpErrorResponse | Error) => {
 				this.enviando.set(false);
+				if (err instanceof HttpErrorResponse && err.error?.hash) {
+					this.hashRequisicao.set(err.error.hash);
+				}
 				if (err instanceof HttpErrorResponse && err.error?.message) {
 					this.mensagemErro.set(err.error.message);
 				} else {
@@ -203,6 +211,7 @@ export class CadastroFormComponent implements OnInit {
 		this.form.reset();
 		this.mensagemSucesso.set(null);
 		this.mensagemErro.set(null);
+		this.hashRequisicao.set(null);
 		this.dadosRetornados.set(null);
 	}
 

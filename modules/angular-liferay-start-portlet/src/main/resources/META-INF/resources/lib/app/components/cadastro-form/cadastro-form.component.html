@@ -155,6 +155,12 @@
 	@if (mensagemSucesso(); as sucesso) {
 		<div class="alert alert-success" role="alert">
 			<strong>Sucesso:</strong> {{ sucesso }}
+			@if (hashRequisicao(); as hash) {
+				<div class="hash-box">
+					<span class="hash-label">Hash da Requisição:</span>
+					<code class="hash-value">{{ hash }}</code>
+				</div>
+			}
 			@if (dadosRetornados(); as dados) {
 				<ul class="response-summary">
 					<li><strong>Nome / Razão Social:</strong> {{ dados.nomeRazaoSocial }}</li>
@@ -170,6 +176,12 @@
 	@if (mensagemErro(); as erro) {
 		<div class="alert alert-danger" role="alert">
 			<strong>Erro:</strong> {{ erro }}
+			@if (hashRequisicao(); as hash) {
+				<div class="hash-box">
+					<span class="hash-label">Hash da Requisição:</span>
+					<code class="hash-value">{{ hash }}</code>
+				</div>
+			}
 		</div>
 	}
 </div>
