@@ -1,0 +1,77 @@
+<div class="ol-biogas-wrapper">
+	<div
+		#olMapContainer
+		class="ol-biogas-canvas"
+		role="application"
+		aria-label="Mapa OpenLayers do Brasil com marcadores de plantas de biogás"
+		data-testid="openlayers-map-canvas"
+	></div>
+
+	<div class="ol-biogas-legend" data-testid="markers-legend">
+		<span class="ol-biogas-legend-dot" aria-hidden="true"></span>
+		<span>
+			{{ marcadoresNoMapa() }}
+			{{ marcadoresNoMapa() === 1 ? 'planta marcada' : 'plantas marcadas' }}
+			· {{ contextoLabel() }}
+		</span>
+	</div>
+
+	@if (hoverPlanta(); as plantaHover) {
+		@if (hoverPosicao(); as pos) {
+			<div
+				class="ol-biogas-tooltip"
+				[style.left.px]="pos.x"
+				[style.top.px]="pos.y - 22"
+				aria-hidden="true"
+			>
+				{{ plantaHover.nome }} · {{ plantaHover.codigo }}
+			</div>
+		}
+	}
+
+	<div
+		#olPopupContainer
+		class="ol-biogas-popup-host"
+		[class.is-hidden]="!plantaSelecionada()"
+	>
+		@if (plantaSelecionada(); as selecionada) {
+			<div
+				class="ol-biogas-popup"
+				role="dialog"
+				[attr.aria-label]="'Detalhes da planta ' + selecionada.nome"
+				data-testid="map-marker-popup"
+			>
+				<div class="ol-biogas-popup-header">
+					<strong class="ol-biogas-popup-title">{{ selecionada.nome }}</strong>
+					<button
+						type="button"
+						class="ol-biogas-popup-close"
+						aria-label="Fechar detalhes da planta"
+						(click)="fecharPopup.emit()"
+						data-testid="btn-close-popup"
+					>
+						×
+					</button>
+				</div>
+				<div class="ol-biogas-popup-meta">
+					<span class="ol-biogas-popup-code">{{ selecionada.codigo }}</span>
+					<span class="ol-biogas-popup-id">ID #{{ selecionada.id }}</span>
+				</div>
+				<div class="ol-biogas-popup-line">
+					{{ selecionada.estadoNome }} ({{ selecionada.estado }}) — Região {{ selecionada.regiao }}
+				</div>
+				<div class="ol-biogas-popup-coords">
+					Lat {{ selecionada.latitude.toFixed(4) }}° · Lng {{ selecionada.longitude.toFixed(4) }}°
+				</div>
+				<a
+					class="ol-biogas-popup-link"
+					[href]="obterLinkOpenStreetMap(selecionada)"
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					Abrir no OpenStreetMap ↗
+				</a>
+			</div>
+		}
+	</div>
+</div>

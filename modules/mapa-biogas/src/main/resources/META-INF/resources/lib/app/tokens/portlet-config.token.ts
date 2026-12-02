@@ -10,7 +10,6 @@ export const PORTLET_CONFIG = new InjectionToken<PortletConfig>('PORTLET_CONFIG'
 	factory: () => ({
 		portletNamespace: '',
 		listarPlantasUrl: '',
-		googleMapsApiKey: '',
 		defaultLat: BRASIL_CENTRO_PADRAO.lat,
 		defaultLng: BRASIL_CENTRO_PADRAO.lng,
 		defaultZoom: BRASIL_ZOOM_PADRAO

@@ -10,12 +10,11 @@ import javax.portlet.RenderRequest;
 import javax.portlet.RenderResponse;
 
 import mapa.biogas.constants.MapaBiogasPortletKeys;
-import mapa.biogas.service.GoogleMapsConfigResolver;
 
 import org.osgi.service.component.annotations.Component;
 
 /**
- * Portlet principal do módulo Mapa Biogás.
+ * Portlet principal do módulo Mapa Biogás (OpenLayers).
  */
 @Component(
 	property = {
@@ -43,8 +42,6 @@ public class MapaBiogasPortlet extends MVCPortlet {
 	}
 
 	protected void populateMapAttributes(RenderRequest renderRequest) {
-		renderRequest.setAttribute(
-			"googleMapsApiKey", GoogleMapsConfigResolver.resolveApiKey());
 		renderRequest.setAttribute(
 			"defaultLat",
 			String.valueOf(MapaBiogasPortletKeys.BRASIL_DEFAULT_LAT));

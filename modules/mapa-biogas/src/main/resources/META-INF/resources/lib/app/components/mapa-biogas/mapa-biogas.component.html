@@ -3,7 +3,7 @@
 		<div class="header-text">
 			<h2 class="mapa-biogas-title">Mapa Biogás — Brasil</h2>
 			<p class="mapa-biogas-subtitle">
-				Explore os marcadores de plantas de biogás pelo Brasil e filtre por região, estado ou código.
+				Explore os marcadores de plantas de biogás pelo Brasil e filtre por região, estado ou código usando OpenLayers.
 			</p>
 		</div>
 
@@ -11,21 +11,11 @@
 			<span class="count-badge" data-testid="plants-count-badge">
 				{{ plantasFiltradas().length }} de {{ plantas().length }} plantas
 			</span>
-			<span
-				class="mode-badge"
-				[class.is-api]="modoMapa() === 'js-api'"
-				data-testid="map-mode-badge"
-			>
-				{{ modoMapa() === 'js-api' ? 'Google Maps JS API' : 'Google Maps' }}
+			<span class="mode-badge" data-testid="map-mode-badge">
+				OpenLayers
 			</span>
 		</div>
 	</header>
-
-	@if (avisoFallback()) {
-		<div class="fallback-alert" role="status" data-testid="fallback-alert">
-			{{ avisoFallback() }}
-		</div>
-	}
 
 	@if (erroPlantas()) {
 		<div class="error-alert" role="alert" data-testid="plants-error-alert">
@@ -101,15 +91,15 @@
 	</div>
 
 	<div class="mapa-toolbar" role="toolbar" aria-label="Controles do mapa">
-		<div class="layer-group" role="group" aria-label="Tipo de visualização do mapa">
-			@for (opcao of opcoesTipoMapa; track opcao.id) {
+		<div class="layer-group" role="group" aria-label="Camada base do mapa">
+			@for (opcao of opcoesCamada; track opcao.id) {
 				<button
 					type="button"
 					class="toolbar-btn"
 					[attr.id]="'btn-layer-' + opcao.id"
-					[class.is-active]="tipoMapa() === opcao.id"
-					[attr.aria-pressed]="tipoMapa() === opcao.id"
-					(click)="selecionarTipoMapa(opcao.id)"
+					[class.is-active]="camadaAtiva() === opcao.id"
+					[attr.aria-pressed]="camadaAtiva() === opcao.id"
+					(click)="selecionarCamada(opcao.id)"
 				>
 					{{ opcao.label }}
 				</button>
@@ -227,11 +217,11 @@
 					<div class="selected-plant-actions">
 						<a
 							class="toolbar-btn primary-btn external-map-link"
-							[href]="obterLinkExternoGoogleMaps(selecionada)"
+							[href]="obterLinkExternoMapa(selecionada)"
 							target="_blank"
 							rel="noopener noreferrer"
 						>
-							Abrir no Google Maps
+							Abrir no OpenStreetMap
 						</a>
 						<button
 							type="button"
@@ -246,34 +236,19 @@
 			}
 
 			<div class="mapa-viewport">
-				@if (modoMapa() === 'js-api') {
-					@if (carregandoMapa()) {
-						<div class="mapa-loading" role="status" aria-live="polite">
-							Carregando Google Maps (Brasil)...
-						</div>
-					}
-					<div
-						#mapCanvas
-						class="google-map-canvas"
-						role="application"
-						aria-label="Mapa interativo do Brasil com marcadores de plantas de biogás"
-						data-testid="google-map-canvas"
-					></div>
-				} @else {
-					<app-mapa-interativo
-						[centro]="centro()"
-						[zoom]="zoom()"
-						[tipoMapa]="tipoMapa()"
-						[plantas]="plantasFiltradas()"
-						[plantaSelecionadaId]="plantaSelecionadaId()"
-						[contextoLabel]="contextoLocalizacaoLabel()"
-						(centroChange)="onCentroInterativoChange($event)"
-						(zoomChange)="onZoomInterativoChange($event)"
-						(plantaClick)="selecionarPlanta($event)"
-						(fecharPopup)="limparSelecaoPlanta()"
-						(viewportChange)="onViewportChange($event)"
-					></app-mapa-interativo>
-				}
+				<app-mapa-openlayers
+					[centro]="centro()"
+					[zoom]="zoom()"
+					[camada]="camadaAtiva()"
+					[plantas]="plantasFiltradas()"
+					[plantaSelecionadaId]="plantaSelecionadaId()"
+					[contextoLabel]="contextoLocalizacaoLabel()"
+					[ajustarEnquadramentoTick]="ajustarEnquadramentoTick()"
+					(centroChange)="onCentroMapaChange($event)"
+					(zoomChange)="onZoomMapaChange($event)"
+					(plantaClick)="selecionarPlanta($event)"
+					(fecharPopup)="limparSelecaoPlanta()"
+				></app-mapa-openlayers>
 			</div>
 		</div>
 	</div>
@@ -289,7 +264,7 @@
 		</div>
 		<div class="footer-item">
 			<span class="footer-label">Camada:</span>
-			<span class="footer-value" data-testid="layer-value">{{ tipoMapaLabel() }}</span>
+			<span class="footer-value" data-testid="layer-value">{{ camadaAtivaLabel() }}</span>
 		</div>
 	</footer>
 </section>

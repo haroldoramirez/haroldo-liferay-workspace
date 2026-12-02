@@ -22,7 +22,6 @@ describe('PlantaBiogasService', () => {
 					useValue: {
 						portletNamespace: '_mapabiogas_',
 						listarPlantasUrl: '/o/mapa/plantas',
-						googleMapsApiKey: '',
 						defaultLat: BRASIL_CENTRO_PADRAO.lat,
 						defaultLng: BRASIL_CENTRO_PADRAO.lng,
 						defaultZoom: BRASIL_ZOOM_PADRAO
@@ -80,7 +79,6 @@ describe('PlantaBiogasService', () => {
 					useValue: {
 						portletNamespace: '_mapabiogas_',
 						listarPlantasUrl: '',
-						googleMapsApiKey: '',
 						defaultLat: BRASIL_CENTRO_PADRAO.lat,
 						defaultLng: BRASIL_CENTRO_PADRAO.lng,
 						defaultZoom: BRASIL_ZOOM_PADRAO

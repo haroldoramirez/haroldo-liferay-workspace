@@ -42,10 +42,6 @@ async function mountAngularApp(config?: Partial<PortletConfig>) {
 			config?.listarPlantasUrl ||
 			hostElement.getAttribute('data-listar-plantas-url') ||
 			'',
-		googleMapsApiKey:
-			config?.googleMapsApiKey ||
-			hostElement.getAttribute('data-google-maps-api-key') ||
-			'',
 		defaultLat:
 			config?.defaultLat ??
 			parseNumericAttr(

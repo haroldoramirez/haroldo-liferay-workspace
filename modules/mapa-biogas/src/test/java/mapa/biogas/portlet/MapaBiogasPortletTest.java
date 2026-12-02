@@ -11,15 +11,9 @@ import javax.portlet.RenderRequest;
 
 import mapa.biogas.constants.MapaBiogasPortletKeys;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 class MapaBiogasPortletTest {
-
-	@AfterEach
-	void tearDown() {
-		System.clearProperty(MapaBiogasPortletKeys.GOOGLE_MAPS_API_KEY_PROPERTY);
-	}
 
 	@Test
 	void deveEstenderMVCPortletEPossuirConstantesDoBrasilDefinidas() {
@@ -36,16 +30,11 @@ class MapaBiogasPortletTest {
 
 	@Test
 	void deveInjetarAtributosPadraoDoMapaNoRenderRequest() {
-		System.setProperty(
-			MapaBiogasPortletKeys.GOOGLE_MAPS_API_KEY_PROPERTY,
-			"test-maps-key");
-
 		MapaBiogasPortlet portlet = new MapaBiogasPortlet();
 		RenderRequest renderRequest = mock(RenderRequest.class);
 
 		portlet.populateMapAttributes(renderRequest);
 
-		verify(renderRequest).setAttribute("googleMapsApiKey", "test-maps-key");
 		verify(renderRequest).setAttribute(
 			"defaultLat",
 			String.valueOf(MapaBiogasPortletKeys.BRASIL_DEFAULT_LAT));

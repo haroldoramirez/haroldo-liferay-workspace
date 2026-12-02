@@ -1,4 +1,8 @@
-export type TipoMapaGoogle = 'roadmap' | 'satellite' | 'hybrid' | 'terrain';
+export type CamadaMapaOpenLayers =
+	| 'osm'
+	| 'carto-light'
+	| 'satelite'
+	| 'relevo';
 
 export type RegiaoBrasil =
 	| 'Norte'
@@ -88,7 +92,6 @@ export interface EstadoBrasilInfo {
 export interface PortletConfig {
 	portletNamespace: string;
 	listarPlantasUrl: string;
-	googleMapsApiKey: string;
 	defaultLat: number;
 	defaultLng: number;
 	defaultZoom: number;
@@ -101,15 +104,14 @@ export const BRASIL_CENTRO_PADRAO: CoordenadasGeograficas = {
 
 export const BRASIL_ZOOM_PADRAO = 4;
 
-export interface OpcaoTipoMapa {
-	id: TipoMapaGoogle;
+export interface OpcaoCamadaMapa {
+	id: CamadaMapaOpenLayers;
 	label: string;
-	embedCode: 'm' | 'k' | 'h' | 'p';
 }
 
-export const OPCOES_TIPO_MAPA: readonly OpcaoTipoMapa[] = [
-	{ id: 'roadmap', label: 'Mapa', embedCode: 'm' },
-	{ id: 'satellite', label: 'Satélite', embedCode: 'k' },
-	{ id: 'hybrid', label: 'Híbrido', embedCode: 'h' },
-	{ id: 'terrain', label: 'Relevo', embedCode: 'p' }
+export const OPCOES_CAMADA_MAPA: readonly OpcaoCamadaMapa[] = [
+	{ id: 'osm', label: 'OpenStreetMap' },
+	{ id: 'carto-light', label: 'CARTO Claro' },
+	{ id: 'satelite', label: 'Satélite' },
+	{ id: 'relevo', label: 'Relevo' }
 ];
