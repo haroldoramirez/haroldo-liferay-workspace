@@ -1,0 +1,12 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"outDir": "./target/out-tsc/spec",
+		"types": ["vitest/globals"]
+	},
+	"include": [
+		"src/main/resources/META-INF/resources/lib/**/*.spec.ts",
+		"src/main/resources/META-INF/resources/lib/**/*.d.ts"
+	],
+	"exclude": []
+}

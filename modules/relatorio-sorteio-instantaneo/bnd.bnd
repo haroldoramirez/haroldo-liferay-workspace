@@ -1,0 +1,22 @@
+# OSGI - Open Services Gateway Initiative
+Bundle-Name: Relatório Sorteio Instantâneo
+Bundle-SymbolicName: relatorio.sorteio.instantaneo
+Bundle-Description: Módulo responsável pela consulta do relatório de sorteio instantâneo. Tipo NPM Angular Portlet.
+Bundle-Copyright: Haroldo
+Bundle-Category: Angular
+# Bundle-Version: 1.0.0 versão gerada dinamicamente no arquivo pom.xml
+Export-Package: relatorio.sorteio.instantaneo.constants
+Provide-Capability:\
+	liferay.language.resources;\
+		resource.bundle.base.name="content.Language"
+Web-ContextPath: /relatorio-sorteio-instantaneo
+-consumer-policy: ${replacestring;${range;[==,==]};.*,(.*)];$1}
+-jsp: *.jsp,*.jspf,*.jspx
+-metatype: *
+-plugin.jsp: com.liferay.ant.bnd.jsp.JspAnalyzerPlugin
+-plugin.metatype: com.liferay.ant.bnd.metatype.MetatypePlugin
+-plugin.npm: com.liferay.ant.bnd.npm.NpmAnalyzerPlugin
+-plugin.resourcebundle: com.liferay.ant.bnd.resource.bundle.ResourceBundleLoaderAnalyzerPlugin
+-plugin.sass: com.liferay.ant.bnd.sass.SassAnalyzerPlugin
+-provider-policy: ${replacestring;${range;[==,==]};.*,(.*)];$1}
+-sass: *

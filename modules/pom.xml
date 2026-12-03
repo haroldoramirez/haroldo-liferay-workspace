@@ -14,5 +14,6 @@
     <module>angular-liferay-start-portlet</module>
     <module>autenticidade-de-documentos</module>
     <module>mapa-biogas</module>
+    <module>relatorio-sorteio-instantaneo</module>
   </modules>
 </project>

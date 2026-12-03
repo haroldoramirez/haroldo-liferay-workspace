@@ -1,0 +1,161 @@
+<div class="container-fluid">
+	<div class="card shadow-sm">
+		<div class="card-header bg-white">
+			<h2 class="h4 mb-1">Relatório de Sorteio Instantâneo</h2>
+			<p class="text-muted small mb-0">
+				Informe os filtros abaixo para consultar o relatório no backend do portlet Liferay.
+			</p>
+		</div>
+
+		<div class="card-body">
+			<form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+				<div class="row">
+					<div class="col-12 col-md-4 form-group">
+						<label for="codigoCampanha" class="font-weight-bold">
+							Código da Campanha <span class="text-danger">*</span>
+						</label>
+						<input
+							id="codigoCampanha"
+							type="text"
+							formControlName="codigoCampanha"
+							(input)="onCodigoCampanhaInput($event)"
+							class="form-control"
+							[class.is-invalid]="campoInvalido('codigoCampanha')"
+							placeholder="Ex.: 2026001"
+							maxlength="50"
+							inputmode="numeric"
+							pattern="[0-9]*"
+							autocomplete="off"
+						/>
+						@if (obterErroCampo('codigoCampanha'); as erro) {
+							<div class="invalid-feedback d-block">{{ erro }}</div>
+						}
+					</div>
+
+					<div class="col-12 col-md-4 form-group">
+						<label for="dataInicio" class="font-weight-bold">
+							Data de Início <span class="text-danger">*</span>
+						</label>
+						<input
+							id="dataInicio"
+							type="date"
+							formControlName="dataInicio"
+							class="form-control"
+							[class.is-invalid]="campoInvalido('dataInicio')"
+						/>
+						@if (obterErroCampo('dataInicio'); as erro) {
+							<div class="invalid-feedback d-block">{{ erro }}</div>
+						}
+					</div>
+
+					<div class="col-12 col-md-4 form-group">
+						<label for="dataFim" class="font-weight-bold">
+							Data do Fim <span class="text-danger">*</span>
+						</label>
+						<input
+							id="dataFim"
+							type="date"
+							formControlName="dataFim"
+							class="form-control"
+							[class.is-invalid]="campoInvalido('dataFim')"
+							[min]="form.controls.dataInicio.value || null"
+						/>
+						@if (obterErroCampo('dataFim'); as erro) {
+							<div class="invalid-feedback d-block">{{ erro }}</div>
+						}
+					</div>
+				</div>
+
+				<div class="d-flex flex-wrap mt-2">
+					<button
+						type="submit"
+						class="btn btn-primary mr-2 mb-2"
+						[disabled]="consultando()"
+					>
+						@if (consultando()) {
+							Consultando...
+						} @else {
+							Consultar
+						}
+					</button>
+
+					<button
+						type="button"
+						class="btn btn-secondary mb-2"
+						(click)="limpar()"
+						[disabled]="consultando()"
+					>
+						Limpar
+					</button>
+				</div>
+			</form>
+
+			@if (mensagemSucesso(); as sucesso) {
+				<div class="alert alert-success mt-3 mb-0" role="alert">
+					<strong>Sucesso:</strong> {{ sucesso }}
+					@if (hashRequisicao(); as hash) {
+						<div class="mt-2">
+							<div class="small font-weight-bold">Hash da Requisição:</div>
+							<code class="d-inline-block mt-1 px-2 py-1 bg-white border rounded small text-dark hash-value">
+								{{ hash }}
+							</code>
+						</div>
+					}
+					@if (dadosRetornados(); as dados) {
+						<ul class="mt-2 mb-0 pl-3">
+							<li><strong>Código da Campanha:</strong> {{ dados.codigoCampanha }}</li>
+							<li><strong>Data de Início:</strong> {{ dados.dataInicio }}</li>
+							<li><strong>Data do Fim:</strong> {{ dados.dataFim }}</li>
+						</ul>
+					}
+				</div>
+			}
+
+			@if (mensagemErro(); as erro) {
+				<div class="alert alert-danger mt-3 mb-0" role="alert">
+					<strong>Erro:</strong> {{ erro }}
+					@if (errosBackend().length > 0) {
+						<ul class="mt-2 mb-0 pl-3">
+							@for (detalhe of errosBackend(); track detalhe) {
+								<li>{{ detalhe }}</li>
+							}
+						</ul>
+					}
+					@if (hashRequisicao(); as hash) {
+						<div class="mt-2">
+							<div class="small font-weight-bold">Hash da Requisição:</div>
+							<code class="d-inline-block mt-1 px-2 py-1 bg-white border rounded small text-dark hash-value">
+								{{ hash }}
+							</code>
+						</div>
+					}
+				</div>
+			}
+		</div>
+	</div>
+</div>
+
+@if (consultando()) {
+	<div
+		class="fullscreen-loader-overlay"
+		role="status"
+		aria-live="assertive"
+		aria-busy="true"
+		aria-label="Consultando relatório de sorteio instantâneo"
+	>
+		<div class="fullscreen-loader-box">
+			<div class="loader-rings" aria-hidden="true">
+				<span class="loader-ring loader-ring-outer"></span>
+				<span class="loader-ring loader-ring-inner"></span>
+				<span class="loader-core"></span>
+			</div>
+			<h3 class="h5 font-weight-bold text-dark mb-0">Consultando relatório...</h3>
+			<p class="text-muted small mb-0">
+				Aguarde enquanto consultamos os dados no servidor Liferay.
+			</p>
+			<div class="loader-progress-track" aria-hidden="true">
+				<div class="loader-progress-bar"></div>
+			</div>
+		</div>
+	</div>
+}

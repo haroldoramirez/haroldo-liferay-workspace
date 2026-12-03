@@ -1,0 +1,148 @@
+.hash-value {
+	word-break: break-all;
+}
+
+.fullscreen-loader-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 99999;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 24px;
+	background: rgba(18, 22, 36, 0.72);
+	backdrop-filter: blur(6px);
+	-webkit-backdrop-filter: blur(6px);
+	animation: overlayFadeIn 0.22s ease-out forwards;
+}
+
+.fullscreen-loader-box {
+	width: 100%;
+	max-width: 380px;
+	padding: 32px 28px;
+	border-radius: 16px;
+	background: #ffffff;
+	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+	text-align: center;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	animation: modalPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.loader-rings {
+	position: relative;
+	width: 72px;
+	height: 72px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.loader-ring {
+	position: absolute;
+	border-radius: 50%;
+	border-style: solid;
+	box-sizing: border-box;
+}
+
+.loader-ring-outer {
+	width: 72px;
+	height: 72px;
+	border-width: 4px;
+	border-color: rgba(11, 95, 255, 0.16);
+	border-top-color: #0b5fff;
+	border-right-color: #0b5fff;
+	animation: spinClockwise 0.95s linear infinite;
+}
+
+.loader-ring-inner {
+	width: 48px;
+	height: 48px;
+	border-width: 4px;
+	border-color: rgba(0, 168, 232, 0.18);
+	border-bottom-color: #00a8e8;
+	border-left-color: #00a8e8;
+	animation: spinCounterClockwise 0.75s linear infinite;
+}
+
+.loader-core {
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: #0b5fff;
+	animation: corePulse 1.1s ease-in-out infinite;
+}
+
+.loader-progress-track {
+	width: 100%;
+	height: 6px;
+	margin-top: 4px;
+	border-radius: 999px;
+	background: #e7e7ed;
+	overflow: hidden;
+}
+
+.loader-progress-bar {
+	width: 45%;
+	height: 100%;
+	border-radius: 999px;
+	background: linear-gradient(90deg, #0b5fff, #00a8e8);
+	animation: progressSlide 1.2s ease-in-out infinite;
+}
+
+@keyframes overlayFadeIn {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes modalPopIn {
+	from {
+		opacity: 0;
+		transform: translateY(10px) scale(0.95);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+@keyframes spinClockwise {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes spinCounterClockwise {
+	to {
+		transform: rotate(-360deg);
+	}
+}
+
+@keyframes corePulse {
+	0%, 100% {
+		transform: scale(0.85);
+		opacity: 0.75;
+	}
+	50% {
+		transform: scale(1.2);
+		opacity: 1;
+	}
+}
+
+@keyframes progressSlide {
+	0% {
+		transform: translateX(-110%);
+	}
+	50% {
+		transform: translateX(120%);
+	}
+	100% {
+		transform: translateX(250%);
+	}
+}
