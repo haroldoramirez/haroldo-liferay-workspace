@@ -37,8 +37,7 @@ public class CampanhaDetalhesGenerator {
 		return gerarDetalhes(codigoCampanha, ThreadLocalRandom.current());
 	}
 
-	protected CampanhaDetalhesDTO gerarDetalhes(
-		String codigoCampanha, Random random) {
+	protected CampanhaDetalhesDTO gerarDetalhes(String codigoCampanha, Random random) {
 
 		String nomeBase = _NOMES_BASE.get(random.nextInt(_NOMES_BASE.size()));
 		String edicao = _EDICOES.get(random.nextInt(_EDICOES.size()));
@@ -52,8 +51,8 @@ public class CampanhaDetalhesGenerator {
 
 		int quantidadePremiados = random.nextInt(quantidadeMaximaPremios + 1);
 
-		return new CampanhaDetalhesDTO(
-			codigoCampanha, nome, quantidadeMaximaPremios, quantidadePremiados);
+		return new CampanhaDetalhesDTO(codigoCampanha, nome, quantidadeMaximaPremios, quantidadePremiados);
+		
 	}
 
 }

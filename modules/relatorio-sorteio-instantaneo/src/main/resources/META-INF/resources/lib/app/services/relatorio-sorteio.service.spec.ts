@@ -52,8 +52,7 @@ describe('RelatorioSorteioService', () => {
 		const mockResponse: RelatorioSorteioResponseDTO = {
 			success: true,
 			message: 'Consulta realizada com sucesso!',
-			hash: 'a'.repeat(64),
-			dados: { ...dto, hash: 'a'.repeat(64) }
+			dados: dto
 		};
 
 		let received: RelatorioSorteioResponseDTO | undefined;

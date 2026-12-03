@@ -16,7 +16,6 @@ public class RelatorioSorteioConsultaDTO implements Serializable {
 	private String codigoCampanha;
 	private String dataInicio;
 	private String dataFim;
-	private String hash;
 
 	public RelatorioSorteioConsultaDTO() {
 	}
@@ -24,16 +23,9 @@ public class RelatorioSorteioConsultaDTO implements Serializable {
 	public RelatorioSorteioConsultaDTO(
 		String codigoCampanha, String dataInicio, String dataFim) {
 
-		this(codigoCampanha, dataInicio, dataFim, null);
-	}
-
-	public RelatorioSorteioConsultaDTO(
-		String codigoCampanha, String dataInicio, String dataFim, String hash) {
-
 		this.codigoCampanha = codigoCampanha;
 		this.dataInicio = dataInicio;
 		this.dataFim = dataFim;
-		this.hash = hash;
 	}
 
 	public static RelatorioSorteioConsultaDTO fromJSONObject(
@@ -49,7 +41,6 @@ public class RelatorioSorteioConsultaDTO implements Serializable {
 			jsonObject.getString("codigoCampanha", "").trim());
 		dto.setDataInicio(jsonObject.getString("dataInicio", "").trim());
 		dto.setDataFim(jsonObject.getString("dataFim", "").trim());
-		dto.setHash(jsonObject.getString("hash", "").trim());
 
 		return dto;
 	}
@@ -60,7 +51,6 @@ public class RelatorioSorteioConsultaDTO implements Serializable {
 		jsonObject.put("codigoCampanha", codigoCampanha);
 		jsonObject.put("dataInicio", dataInicio);
 		jsonObject.put("dataFim", dataFim);
-		jsonObject.put("hash", hash);
 
 		return jsonObject;
 	}
@@ -89,21 +79,12 @@ public class RelatorioSorteioConsultaDTO implements Serializable {
 		this.dataFim = dataFim;
 	}
 
-	public String getHash() {
-		return hash;
-	}
-
-	public void setHash(String hash) {
-		this.hash = hash;
-	}
-
 	@Override
 	public String toString() {
 		return "RelatorioSorteioConsultaDTO{" +
 			"codigoCampanha='" + codigoCampanha + '\'' +
 			", dataInicio='" + dataInicio + '\'' +
 			", dataFim='" + dataFim + '\'' +
-			", hash='" + hash + '\'' +
 			'}';
 	}
 

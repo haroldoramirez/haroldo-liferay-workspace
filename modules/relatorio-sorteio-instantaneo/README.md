@@ -4,14 +4,14 @@ Módulo híbrido desenvolvido para o **Liferay 7.4 CE**, replicado a partir da a
 
 ---
 
-## Funcionalidade
+## Funcionalidades
 
-Tela de consulta para o backend Liferay (`/relatorio/consultar`) com os 3 filtros obrigatórios:
-- **Código da Campanha** (`codigoCampanha`)
-- **Data de Início** (`dataInicio`)
-- **Data do Fim** (`dataFim`, validada para não ser anterior à Data de Início)
-
-Inclui validação no front-end e no back-end, identificação de usuário autenticado no Liferay, overlay de carregamento durante a consulta e geração de hash SHA-256 por requisição.
+- **Tela de Consulta** (`/relatorio/consultar`): formulário em `container-fluid` utilizando Bootstrap nativo do Liferay com os 3 filtros na mesma linha:
+  - **Código da Campanha** (`codigoCampanha`, apenas números)
+  - **Data de Início** (`dataInicio`)
+  - **Data do Fim** (`dataFim`, validada para não ser anterior à Data de Início)
+- **Tela de Detalhes da Campanha** (`#/detalhes`): construída com Bootstrap nativo do Liferay, exibindo Código, Nome, Quantidade Máxima de Prêmios, Contador de Premiados, progresso da premiação e botão para **Exportar Ganhadores (XLSX)**.
+- **Exportação XLSX** (`/relatorio/exportar-ganhadores`): gera a planilha `.xlsx` com a lista de ganhadores da campanha consultada.
 
 ---
 

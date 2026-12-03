@@ -93,14 +93,6 @@
 			@if (mensagemSucesso(); as sucesso) {
 				<div class="alert alert-success mt-3 mb-0" role="alert">
 					<strong>Sucesso:</strong> {{ sucesso }}
-					@if (hashRequisicao(); as hash) {
-						<div class="mt-2">
-							<div class="small font-weight-bold">Hash da Requisição:</div>
-							<code class="d-inline-block mt-1 px-2 py-1 bg-white border rounded small text-dark hash-value">
-								{{ hash }}
-							</code>
-						</div>
-					}
 					@if (dadosRetornados(); as dados) {
 						<ul class="mt-2 mb-0 pl-3">
 							<li><strong>Código da Campanha:</strong> {{ dados.codigoCampanha }}</li>
@@ -120,14 +112,6 @@
 								<li>{{ detalhe }}</li>
 							}
 						</ul>
-					}
-					@if (hashRequisicao(); as hash) {
-						<div class="mt-2">
-							<div class="small font-weight-bold">Hash da Requisição:</div>
-							<code class="d-inline-block mt-1 px-2 py-1 bg-white border rounded small text-dark hash-value">
-								{{ hash }}
-							</code>
-						</div>
 					}
 				</div>
 			}

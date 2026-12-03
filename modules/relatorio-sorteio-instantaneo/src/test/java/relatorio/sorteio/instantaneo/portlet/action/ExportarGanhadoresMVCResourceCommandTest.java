@@ -8,6 +8,9 @@ import static org.mockito.Mockito.when;
 
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.WebKeys;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -45,10 +48,35 @@ class ExportarGanhadoresMVCResourceCommandTest {
 		binaryOutput = new ByteArrayOutputStream();
 		textOutput = new StringWriter();
 
+		ThemeDisplay themeDisplay = mock(ThemeDisplay.class);
+		User user = mock(User.class);
+		when(themeDisplay.isSignedIn()).thenReturn(true);
+		when(themeDisplay.getUser()).thenReturn(user);
+		when(user.isGuestUser()).thenReturn(false);
+		when(resourceRequest.getAttribute(WebKeys.THEME_DISPLAY)).thenReturn(
+			themeDisplay);
+
 		when(resourceResponse.getPortletOutputStream()).thenReturn(
 			binaryOutput);
 		when(resourceResponse.getWriter()).thenReturn(
 			new PrintWriter(textOutput));
+	}
+
+	@Test
+	void deveRetornar401QuandoUsuarioNaoEstiverAutenticado() throws Exception {
+		when(resourceRequest.getAttribute(WebKeys.THEME_DISPLAY)).thenReturn(
+			null);
+
+		command.doServeResource(resourceRequest, resourceResponse);
+
+		verify(resourceResponse).setProperty(
+			ResourceResponse.HTTP_STATUS_CODE, "401");
+
+		JSONObject result = JSONFactoryUtil.createJSONObject(
+			textOutput.toString());
+
+		assertFalse(result.getBoolean("success"));
+		assertTrue(result.getString("message").contains("autenticado"));
 	}
 
 	@Test

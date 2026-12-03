@@ -2,7 +2,6 @@ export interface RelatorioSorteioConsultaDTO {
 	codigoCampanha: string;
 	dataInicio: string;
 	dataFim: string;
-	hash?: string;
 }
 
 export interface CampanhaDetalhesDTO {
@@ -23,7 +22,6 @@ export interface ExportarGanhadoresDTO {
 export interface RelatorioSorteioResponseDTO {
 	success: boolean;
 	message: string;
-	hash?: string;
 	dados?: RelatorioSorteioConsultaDTO;
 	campanha?: CampanhaDetalhesDTO;
 	errors?: Record<string, string>;
@@ -32,7 +30,6 @@ export interface RelatorioSorteioResponseDTO {
 export interface RelatorioSorteioResultado {
 	filtro: RelatorioSorteioConsultaDTO;
 	campanha: CampanhaDetalhesDTO;
-	hash?: string;
 	message?: string;
 }
 

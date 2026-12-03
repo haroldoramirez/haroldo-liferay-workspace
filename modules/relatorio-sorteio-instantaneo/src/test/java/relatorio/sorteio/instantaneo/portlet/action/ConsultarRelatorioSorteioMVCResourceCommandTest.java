@@ -10,7 +10,10 @@ import static org.mockito.Mockito.when;
 
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.WebKeys;
 
 import java.io.ByteArrayInputStream;
 import java.io.PrintWriter;
@@ -53,8 +56,36 @@ class ConsultarRelatorioSorteioMVCResourceCommandTest {
 		resourceResponse = mock(ResourceResponse.class);
 		responseBody = new StringWriter();
 
+		ThemeDisplay themeDisplay = mock(ThemeDisplay.class);
+		User user = mock(User.class);
+		when(themeDisplay.isSignedIn()).thenReturn(true);
+		when(themeDisplay.getUser()).thenReturn(user);
+		when(user.isGuestUser()).thenReturn(false);
+		when(resourceRequest.getAttribute(WebKeys.THEME_DISPLAY)).thenReturn(
+			themeDisplay);
+
 		when(resourceResponse.getWriter()).thenReturn(
 			new PrintWriter(responseBody));
+	}
+
+	@Test
+	void deveRetornar401QuandoUsuarioNaoEstiverAutenticado() throws Exception {
+		ThemeDisplay themeDisplay = mock(ThemeDisplay.class);
+		when(themeDisplay.isSignedIn()).thenReturn(false);
+		when(resourceRequest.getAttribute(WebKeys.THEME_DISPLAY)).thenReturn(
+			themeDisplay);
+
+		command.doServeResource(resourceRequest, resourceResponse);
+
+		verify(resourceResponse).setProperty(
+			ResourceResponse.HTTP_STATUS_CODE, "401");
+		verify(resourceResponse).setContentType(ContentTypes.APPLICATION_JSON);
+
+		JSONObject result = JSONFactoryUtil.createJSONObject(
+			responseBody.toString());
+
+		assertFalse(result.getBoolean("success"));
+		assertTrue(result.getString("message").contains("autenticado"));
 	}
 
 	@Test
@@ -78,16 +109,14 @@ class ConsultarRelatorioSorteioMVCResourceCommandTest {
 			responseBody.toString());
 
 		assertTrue(result.getBoolean("success"));
-		String hash = result.getString("hash");
-		assertNotNull(hash);
-		assertTrue(hash.matches("^[0-9a-f]{64}$"));
+		assertFalse(result.has("hash"));
 
 		JSONObject dados = result.getJSONObject("dados");
 		assertNotNull(dados);
 		assertEquals("2026001", dados.getString("codigoCampanha"));
 		assertEquals("2026-01-01", dados.getString("dataInicio"));
 		assertEquals("2026-01-31", dados.getString("dataFim"));
-		assertEquals(hash, dados.getString("hash"));
+		assertFalse(dados.has("hash"));
 
 		JSONObject campanha = result.getJSONObject("campanha");
 		assertNotNull(campanha);
@@ -119,7 +148,7 @@ class ConsultarRelatorioSorteioMVCResourceCommandTest {
 			responseBody.toString());
 
 		assertFalse(result.getBoolean("success"));
-		assertTrue(result.getString("hash").matches("^[0-9a-f]{64}$"));
+		assertFalse(result.has("hash"));
 
 		JSONObject errors = result.getJSONObject("errors");
 		assertNotNull(errors);
@@ -144,6 +173,7 @@ class ConsultarRelatorioSorteioMVCResourceCommandTest {
 			responseBody.toString());
 
 		assertFalse(result.getBoolean("success"));
+		assertFalse(result.has("hash"));
 	}
 
 }

@@ -29,9 +29,10 @@ export class RelatorioConsultaComponent {
 	readonly consultando = signal(false);
 	readonly mensagemSucesso = signal<string | null>(null);
 	readonly mensagemErro = signal<string | null>(null);
-	readonly hashRequisicao = signal<string | null>(null);
 	readonly dadosRetornados = signal<RelatorioSorteioConsultaDTO | null>(null);
 	readonly errosBackend = signal<string[]>([]);
+
+	readonly dataAtual = this.obterDataAtualIso();
 
 	readonly form = this.fb.nonNullable.group(
 		{
@@ -39,8 +40,14 @@ export class RelatorioConsultaComponent {
 				'',
 				[Validators.required, codigoCampanhaValidator()]
 			],
-			dataInicio: ['', [Validators.required, dataIsoValidator()]],
-			dataFim: ['', [Validators.required, dataIsoValidator()]]
+			dataInicio: [
+				this.dataAtual,
+				[Validators.required, dataIsoValidator()]
+			],
+			dataFim: [
+				this.dataAtual,
+				[Validators.required, dataIsoValidator()]
+			]
 		},
 		{
 			validators: [periodoValidoValidator()]
@@ -107,7 +114,6 @@ export class RelatorioConsultaComponent {
 	onSubmit(): void {
 		this.mensagemSucesso.set(null);
 		this.mensagemErro.set(null);
-		this.hashRequisicao.set(null);
 		this.dadosRetornados.set(null);
 		this.errosBackend.set([]);
 
@@ -128,23 +134,16 @@ export class RelatorioConsultaComponent {
 		this.relatorioService.consultarRelatorio(dto).subscribe({
 			next: (response: RelatorioSorteioResponseDTO) => {
 				this.consultando.set(false);
-				const hashGerado = response.dados?.hash ?? response.hash ?? null;
-				if (hashGerado) {
-					this.hashRequisicao.set(hashGerado);
-				}
 
 				if (response.success) {
-					const dadosComHash: RelatorioSorteioConsultaDTO = {
-						...(response.dados ?? dto),
-						...(hashGerado ? { hash: hashGerado } : {})
-					};
-					this.dadosRetornados.set(dadosComHash);
+					const filtroRetornado: RelatorioSorteioConsultaDTO =
+						response.dados ?? dto;
+					this.dadosRetornados.set(filtroRetornado);
 
 					if (response.campanha) {
 						this.relatorioService.definirResultadoConsulta({
-							filtro: dadosComHash,
+							filtro: filtroRetornado,
 							campanha: response.campanha,
-							...(hashGerado ? { hash: hashGerado } : {}),
 							message: response.message
 						});
 						this.router.navigate(['/detalhes']);
@@ -166,13 +165,6 @@ export class RelatorioConsultaComponent {
 			},
 			error: (err: HttpErrorResponse | Error) => {
 				this.consultando.set(false);
-				const hashErro =
-					err instanceof HttpErrorResponse
-						? (err.error?.dados?.hash ?? err.error?.hash ?? null)
-						: null;
-				if (hashErro) {
-					this.hashRequisicao.set(hashErro);
-				}
 
 				if (err instanceof HttpErrorResponse && err.error?.message) {
 					this.mensagemErro.set(err.error.message);
@@ -192,11 +184,23 @@ export class RelatorioConsultaComponent {
 	}
 
 	limpar(): void {
-		this.form.reset();
+		const hoje = this.obterDataAtualIso();
+		this.form.reset({
+			codigoCampanha: '',
+			dataInicio: hoje,
+			dataFim: hoje
+		});
 		this.mensagemSucesso.set(null);
 		this.mensagemErro.set(null);
-		this.hashRequisicao.set(null);
 		this.dadosRetornados.set(null);
 		this.errosBackend.set([]);
+	}
+
+	private obterDataAtualIso(): string {
+		const agora = new Date();
+		const ano = agora.getFullYear();
+		const mes = String(agora.getMonth() + 1).padStart(2, '0');
+		const dia = String(agora.getDate()).padStart(2, '0');
+		return `${ano}-${mes}-${dia}`;
 	}
 }

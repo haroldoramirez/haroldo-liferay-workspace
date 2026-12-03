@@ -86,6 +86,12 @@ export class CampanhaDetalhesComponent {
 			},
 			error: (err: HttpErrorResponse | Error) => {
 				this.exportando.set(false);
+				if (err instanceof HttpErrorResponse && err.status === 401) {
+					this.mensagemExportacaoErro.set(
+						'Acesso negado. É necessário estar autenticado para exportar os ganhadores.'
+					);
+					return;
+				}
 				this.mensagemExportacaoErro.set(
 					err.message ||
 						'Erro ao exportar a lista de ganhadores em XLSX.'

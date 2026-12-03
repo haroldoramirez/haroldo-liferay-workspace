@@ -69,8 +69,33 @@ describe('RelatorioConsultaComponent', () => {
 		expect(component.form.controls.codigoCampanha.value).toBe('202609');
 	});
 
+	it('deve preencher Data de Início e Data do Fim com a data atual ao carregar', () => {
+		fixture.detectChanges();
+
+		const agora = new Date();
+		const hojeEsperado = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
+
+		expect(component.form.controls.dataInicio.value).toBe(hojeEsperado);
+		expect(component.form.controls.dataFim.value).toBe(hojeEsperado);
+
+		const inputInicio = fixture.nativeElement.querySelector(
+			'input#dataInicio'
+		) as HTMLInputElement;
+		const inputFim = fixture.nativeElement.querySelector(
+			'input#dataFim'
+		) as HTMLInputElement;
+		expect(inputInicio.value).toBe(hojeEsperado);
+		expect(inputFim.value).toBe(hojeEsperado);
+	});
+
 	it('não deve consultar quando houver campos obrigatórios vazios', () => {
 		fixture.detectChanges();
+
+		component.form.setValue({
+			codigoCampanha: '',
+			dataInicio: '',
+			dataFim: ''
+		});
 
 		component.onSubmit();
 
@@ -151,7 +176,6 @@ describe('RelatorioConsultaComponent', () => {
 			dataFim: '2026-01-31'
 		});
 
-		const hash = 'c'.repeat(64);
 		const campanhaMock = {
 			codigo: '2026001',
 			nome: 'Sorteio Instantâneo Premiado - Edição Especial #2026001',
@@ -162,12 +186,10 @@ describe('RelatorioConsultaComponent', () => {
 		response$.next({
 			success: true,
 			message: 'Consulta realizada com sucesso!',
-			hash,
 			dados: {
 				codigoCampanha: '2026001',
 				dataInicio: '2026-01-01',
-				dataFim: '2026-01-31',
-				hash
+				dataFim: '2026-01-31'
 			},
 			campanha: campanhaMock
 		});
@@ -183,18 +205,15 @@ describe('RelatorioConsultaComponent', () => {
 			filtro: {
 				codigoCampanha: '2026001',
 				dataInicio: '2026-01-01',
-				dataFim: '2026-01-31',
-				hash
+				dataFim: '2026-01-31'
 			},
 			campanha: campanhaMock,
-			hash,
 			message: 'Consulta realizada com sucesso!'
 		});
 		expect(navigateSpy).toHaveBeenCalledWith(['/detalhes']);
 	});
 
 	it('deve exibir erro quando o backend retornar falha HTTP', () => {
-		const hash = 'e'.repeat(64);
 		relatorioServiceMock.consultarRelatorio.mockReturnValue(
 			throwError(
 				() =>
@@ -203,7 +222,6 @@ describe('RelatorioConsultaComponent', () => {
 						error: {
 							success: false,
 							message: 'Existem campos inválidos na consulta enviada.',
-							hash,
 							errors: {
 								dataFim:
 									'Data do Fim não pode ser anterior à Data de Início.'
@@ -227,14 +245,16 @@ describe('RelatorioConsultaComponent', () => {
 		expect(component.mensagemErro()).toBe(
 			'Existem campos inválidos na consulta enviada.'
 		);
-		expect(component.hashRequisicao()).toBe(hash);
 		expect(component.errosBackend()).toContain(
 			'Data do Fim não pode ser anterior à Data de Início.'
 		);
 	});
 
-	it('deve limpar o formulário e as mensagens ao chamar limpar()', () => {
+	it('deve limpar o formulário mantendo a data atual nos campos de data ao chamar limpar()', () => {
 		fixture.detectChanges();
+
+		const agora = new Date();
+		const hojeEsperado = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
 
 		component.form.setValue({
 			codigoCampanha: '2026001',
@@ -243,15 +263,13 @@ describe('RelatorioConsultaComponent', () => {
 		});
 		component.mensagemSucesso.set('Ok');
 		component.mensagemErro.set('Erro');
-		component.hashRequisicao.set('abc');
 
 		component.limpar();
 
 		expect(component.form.controls.codigoCampanha.value).toBe('');
-		expect(component.form.controls.dataInicio.value).toBe('');
-		expect(component.form.controls.dataFim.value).toBe('');
+		expect(component.form.controls.dataInicio.value).toBe(hojeEsperado);
+		expect(component.form.controls.dataFim.value).toBe(hojeEsperado);
 		expect(component.mensagemSucesso()).toBeNull();
 		expect(component.mensagemErro()).toBeNull();
-		expect(component.hashRequisicao()).toBeNull();
 	});
 });

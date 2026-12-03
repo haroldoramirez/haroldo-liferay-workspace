@@ -1,4 +1,4 @@
-import { HttpHeaders, HttpResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders, HttpResponse } from '@angular/common/http';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -25,8 +25,7 @@ describe('CampanhaDetalhesComponent', () => {
 			nome: 'Sorteio Instantâneo Premiado - Edição Ouro #2026001',
 			quantidadeMaximaPremios: 200,
 			quantidadePremiados: 50
-		},
-		hash: 'f'.repeat(64)
+		}
 	};
 
 	beforeEach(async () => {
@@ -139,6 +138,27 @@ describe('CampanhaDetalhesComponent', () => {
 			fixture.nativeElement.querySelector('.alert.alert-danger')
 				?.textContent
 		).toContain('Falha ao gerar XLSX');
+	});
+
+	it('deve exibir mensagem de acesso negado quando a exportação retornar HTTP 401', () => {
+		service.definirResultadoConsulta(resultadoMock);
+		vi.spyOn(service, 'exportarGanhadoresXlsx').mockReturnValue(
+			throwError(
+				() =>
+					new HttpErrorResponse({
+						status: 401,
+						statusText: 'Unauthorized'
+					})
+			)
+		);
+
+		fixture.detectChanges();
+		component.exportarGanhadores();
+		fixture.detectChanges();
+
+		expect(component.mensagemExportacaoErro()).toContain(
+			'É necessário estar autenticado'
+		);
 	});
 
 	it('deve voltar para a tela de consulta ao clicar no botão de retorno', () => {
