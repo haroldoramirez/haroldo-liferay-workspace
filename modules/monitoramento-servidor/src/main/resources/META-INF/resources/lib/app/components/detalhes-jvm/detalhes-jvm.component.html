@@ -1,0 +1,209 @@
+@if (metricas(); as m) {
+	<!-- Ambiente e Plataforma Liferay -->
+	<section class="detalhes-card" aria-label="Informações do ambiente e Liferay">
+		<div class="card-header-row">
+			<div>
+				<h3 class="card-titulo">Ambiente do Servidor &amp; Plataforma Liferay</h3>
+				<p class="card-subtitulo">Identificação do host, sistema operacional, JVM e instância Liferay</p>
+			</div>
+		</div>
+
+		<div class="info-grid">
+			<div class="info-item">
+				<span class="info-label">Hostname</span>
+				<strong class="info-valor">{{ m.ambiente.hostname || 'N/D' }}</strong>
+			</div>
+			<div class="info-item">
+				<span class="info-label">Sistema Operacional</span>
+				<strong class="info-valor">{{ m.ambiente.sistemaOperacional }} {{ m.ambiente.versaoSO }} ({{ m.ambiente.arquitetura }})</strong>
+			</div>
+			<div class="info-item">
+				<span class="info-label">Liferay Portal</span>
+				<strong class="info-valor">{{ m.ambiente.liferayReleaseInfo || m.ambiente.liferayVersion }}</strong>
+			</div>
+			<div class="info-item">
+				<span class="info-label">Build Liferay</span>
+				<strong class="info-valor">{{ m.ambiente.liferayBuildNumber || 'N/D' }}</strong>
+			</div>
+			<div class="info-item">
+				<span class="info-label">Servidor de Aplicação</span>
+				<strong class="info-valor">{{ m.ambiente.servidorAplicacao || 'N/D' }}</strong>
+			</div>
+			<div class="info-item">
+				<span class="info-label">Java / JVM</span>
+				<strong class="info-valor">{{ m.ambiente.javaVersion }} — {{ m.ambiente.javaVendor }}</strong>
+			</div>
+			<div class="info-item">
+				<span class="info-label">VM</span>
+				<strong class="info-valor">{{ m.ambiente.javaVmName || 'N/D' }}</strong>
+			</div>
+			<div class="info-item">
+				<span class="info-label">Início da JVM</span>
+				<strong class="info-valor">{{ formatarDataHora(m.ambiente.iniciadoEm) }}</strong>
+			</div>
+			<div class="info-item">
+				<span class="info-label">Classes Carregadas</span>
+				<strong class="info-valor">
+					{{ m.classes.carregadas }} ativas ({{ m.classes.totalCarregadas }} total / {{ m.classes.descarregadas }} descarregadas)
+				</strong>
+			</div>
+		</div>
+	</section>
+
+	<!-- Garbage Collection + Threads por Estado -->
+	<div class="duas-colunas">
+		<section class="detalhes-card" aria-label="Garbage Collectors">
+			<div class="card-header-row">
+				<div>
+					<h3 class="card-titulo">Garbage Collectors (JVM)</h3>
+					<p class="card-subtitulo">
+						Total: <strong>{{ totalColetasGc() }}</strong> coletas ({{ tempoTotalGcMs() }} ms acumulados)
+					</p>
+				</div>
+				<button
+					type="button"
+					class="btn-gc"
+					[disabled]="executandoGc()"
+					(click)="solicitarGc()">
+					@if (executandoGc()) {
+						Executando GC...
+					} @else {
+						Solicitar GC
+					}
+				</button>
+			</div>
+
+			@if (ultimoResultadoGc(); as gcResult) {
+				<div class="gc-feedback" [class.gc-erro]="!gcResult.success" role="status">
+					<div>
+						<strong>{{ gcResult.message }}</strong>
+						@if (gcResult.success && gcResult.heapAntesBytes !== undefined) {
+							<div class="gc-feedback-detalhe">
+								Heap: {{ formatarBytes(gcResult.heapAntesBytes) }} →
+								{{ formatarBytes(gcResult.heapDepoisBytes) }}
+								(liberado: <strong>{{ formatarBytes(gcResult.memoriaLiberadaBytes) }}</strong>)
+							</div>
+						}
+					</div>
+					<button
+						type="button"
+						class="btn-fechar"
+						aria-label="Fechar aviso de GC"
+						(click)="fecharResultadoGc()">
+						×
+					</button>
+				</div>
+			}
+
+			@if (m.garbageCollectors.length > 0) {
+				<div class="tabela-wrapper">
+					<table class="tabela-metricas">
+						<thead>
+							<tr>
+								<th>Coletor</th>
+								<th class="col-num">Execuções</th>
+								<th class="col-num">Tempo Total</th>
+								<th class="col-num">Média</th>
+							</tr>
+						</thead>
+						<tbody>
+							@for (gc of m.garbageCollectors; track gc.nome) {
+								<tr>
+									<td><strong>{{ gc.nome }}</strong></td>
+									<td class="col-num">{{ gc.execucoes }}</td>
+									<td class="col-num">{{ gc.tempoTotalMs }} ms</td>
+									<td class="col-num">{{ gc.tempoMedioMs.toFixed(2) }} ms</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			} @else {
+				<p class="texto-vazio">Nenhum coletor de lixo reportado pela JVM.</p>
+			}
+		</section>
+
+		<section class="detalhes-card" aria-label="Distribuição de Threads">
+			<div class="card-header-row">
+				<div>
+					<h3 class="card-titulo">Distribuição de Threads por Estado</h3>
+					<p class="card-subtitulo">
+						Ativas: <strong>{{ m.threads.ativas }}</strong> · Pico: <strong>{{ m.threads.pico }}</strong> · Total iniciadas: <strong>{{ m.threads.totalIniciadas }}</strong>
+					</p>
+				</div>
+			</div>
+
+			@if (m.threads.deadlocks > 0) {
+				<div class="deadlock-alerta" role="alert">
+					Atenção: {{ m.threads.deadlocks }} thread(s) em deadlock detectada(s)!
+				</div>
+			}
+
+			<div class="estados-lista">
+				@for (item of estadosThreads(); track item.estado) {
+					<div class="estado-linha">
+						<div class="estado-topo">
+							<span class="estado-nome">
+								<span class="estado-dot" [style.background]="item.cor"></span>
+								{{ item.estado }}
+							</span>
+							<span class="estado-contagem">
+								<strong>{{ item.quantidade }}</strong> ({{ item.percentual.toFixed(1) }}%)
+							</span>
+						</div>
+						<div class="barra-trilha">
+							<div
+								class="barra-fill"
+								[style.width.%]="item.percentual"
+								[style.background]="item.cor">
+							</div>
+						</div>
+					</div>
+				}
+			</div>
+		</section>
+	</div>
+
+	<!-- Pools de Memória JVM -->
+	<section class="detalhes-card" aria-label="Pools de Memória JVM">
+		<div class="card-header-row">
+			<div>
+				<h3 class="card-titulo">Pools de Memória da JVM</h3>
+				<p class="card-subtitulo">Detalhamento por região de memória Heap e Non-Heap (Metaspace, CodeCache, gerações GC)</p>
+			</div>
+		</div>
+
+		@if (m.memoria.pools.length > 0) {
+			<div class="pools-grid">
+				@for (pool of m.memoria.pools; track pool.nome) {
+					<div class="pool-item">
+						<div class="pool-topo">
+							<strong class="pool-nome">{{ pool.nome }}</strong>
+							<span class="pool-tipo" [class.tipo-heap]="pool.tipo === 'HEAP'">
+								{{ pool.tipo }}
+							</span>
+						</div>
+						<div class="barra-trilha">
+							<div
+								class="barra-fill"
+								[class]="'barra-fill barra-' + nivelPorPercentual(pool.usoPercent, 75, 90)"
+								[style.width.%]="limitarPercentual(pool.usoPercent)">
+							</div>
+						</div>
+						<div class="pool-meta">
+							<span>Usado: <strong>{{ formatarBytes(pool.usadoBytes) }}</strong></span>
+							<span>Máx: <strong>{{ formatarBytes(pool.maximoBytes) }}</strong></span>
+							<span><strong>{{ formatarPercentual(pool.usoPercent) }}</strong></span>
+						</div>
+					</div>
+				}
+			</div>
+		} @else {
+			<p class="texto-vazio">Nenhum pool de memória reportado pela JVM.</p>
+		}
+	</section>
+} @else {
+	<div class="detalhes-card texto-vazio">
+		Aguardando dados de telemetria do servidor...
+	</div>
+}

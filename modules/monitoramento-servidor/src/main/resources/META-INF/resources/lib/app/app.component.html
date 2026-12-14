@@ -1,0 +1,112 @@
+<div class="portlet-body monitoramento-shell">
+	<app-usuario-autenticado></app-usuario-autenticado>
+
+	<div class="monitoramento-container">
+		<!-- Cabeçalho principal e controles de coleta -->
+		<header class="monitoramento-header">
+			<div class="header-identidade">
+				<div class="header-titulo-row">
+					<h2 class="header-titulo">Monitoramento do Servidor Liferay</h2>
+					<span class="status-pill" [class]="'status-pill ' + statusClasse()">
+						<span class="status-dot" aria-hidden="true"></span>
+						{{ statusLabel() }}
+					</span>
+				</div>
+				@if (metricas(); as m) {
+					<p class="header-subtitulo">
+						<strong>{{ m.ambiente.hostname }}</strong> ·
+						{{ m.ambiente.sistemaOperacional }} ({{ m.ambiente.arquitetura }}) ·
+						Liferay {{ m.ambiente.liferayVersion }} ·
+						Java {{ m.ambiente.javaVersion }}
+					</p>
+				} @else {
+					<p class="header-subtitulo">
+						Telemetria em tempo real de CPU, memória JVM/RAM, threads, GC e armazenamento
+					</p>
+				}
+			</div>
+
+			<div class="header-controles">
+				<div class="controle-meta">
+					<span>Última coleta: <strong>{{ ultimaAtualizacao() }}</strong></span>
+					@if (latenciaMs() !== null) {
+						<span class="latencia-tag">{{ latenciaMs() }} ms</span>
+					}
+				</div>
+
+				<div class="controle-botoes">
+					<button
+						type="button"
+						class="btn-controle"
+						[class.btn-ativo]="autoRefreshAtivo()"
+						(click)="alternarAutoRefresh()">
+						@if (autoRefreshAtivo()) {
+							Tempo real ativo
+						} @else {
+							Tempo real pausado
+						}
+					</button>
+
+					<label class="intervalo-label">
+						<span class="sr-only">Intervalo de atualização</span>
+						<select
+							class="select-intervalo"
+							[value]="intervaloMs()"
+							(change)="alterarIntervalo($event)">
+							@for (opt of opcoesIntervalo; track opt.valor) {
+								<option [value]="opt.valor" [selected]="opt.valor === intervaloMs()">
+									A cada {{ opt.rotulo }}
+								</option>
+							}
+						</select>
+					</label>
+
+					<button
+						type="button"
+						class="btn-controle btn-primario"
+						[disabled]="carregando()"
+						(click)="atualizarAgora()">
+						@if (carregando()) {
+							Atualizando...
+						} @else {
+							Atualizar agora
+						}
+					</button>
+				</div>
+			</div>
+		</header>
+
+		<!-- Navegação entre abas internas via HashLocationStrategy -->
+		<nav class="monitoramento-tabs" aria-label="Navegação do monitoramento">
+			<a
+				routerLink="/"
+				routerLinkActive="tab-ativa"
+				[routerLinkActiveOptions]="{ exact: true }"
+				class="tab-link">
+				Visão Geral &amp; Métricas
+			</a>
+			<a
+				routerLink="/detalhes"
+				routerLinkActive="tab-ativa"
+				class="tab-link">
+				Detalhes da JVM &amp; Ambiente
+			</a>
+		</nav>
+
+		<!-- Alerta de erro de comunicação -->
+		@if (erro(); as mensagemErro) {
+			<div class="erro-banner" role="alert">
+				<div>
+					<strong>Falha na coleta de métricas:</strong> {{ mensagemErro }}
+				</div>
+				<button type="button" class="btn-tentar" (click)="atualizarAgora()">
+					Tentar novamente
+				</button>
+			</div>
+		}
+
+		<main class="monitoramento-conteudo">
+			<router-outlet></router-outlet>
+		</main>
+	</div>
+</div>

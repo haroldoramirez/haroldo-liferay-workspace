@@ -1,0 +1,220 @@
+@if (metricas(); as m) {
+	<!-- Faixa de Alertas / Saúde -->
+	@if (m.alertas.length > 0) {
+		<section class="alertas-box" [class]="'alertas-box status-' + m.statusGeral.toLowerCase()" role="status">
+			<div class="alertas-titulo">
+				Alertas ativos no servidor ({{ m.alertas.length }})
+			</div>
+			<ul class="alertas-lista">
+				@for (alerta of m.alertas; track alerta.mensagem) {
+					<li class="alerta-item">
+						<span class="alerta-tag" [class]="'alerta-tag tag-' + alerta.nivel.toLowerCase()">
+							{{ alerta.categoria }}
+						</span>
+						<span>{{ alerta.mensagem }}</span>
+					</li>
+				}
+			</ul>
+		</section>
+	} @else {
+		<section class="saude-ok-bar" role="status">
+			<span class="saude-ok-dot" aria-hidden="true"></span>
+			<span>Todos os indicadores monitorados estão dentro dos parâmetros normais de operação.</span>
+		</section>
+	}
+
+	<!-- Cards Principais (KPIs) -->
+	<section class="kpi-grid" aria-label="Indicadores principais do servidor">
+		<!-- CPU -->
+		<article class="kpi-card">
+			<div class="kpi-header">
+				<span class="kpi-label">CPU do Servidor</span>
+				<span class="kpi-chip">{{ m.cpu.processadoresDisponiveis }} núcleos</span>
+			</div>
+			<div class="kpi-cpu-body">
+				<div class="cpu-gauge" aria-hidden="true">
+					<svg viewBox="0 0 84 84" class="cpu-gauge-svg">
+						<circle cx="42" cy="42" r="34" class="gauge-bg" />
+						<circle
+							cx="42"
+							cy="42"
+							r="34"
+							[class]="'gauge-fill nivel-' + cpuNivel()"
+							[attr.stroke-dasharray]="cpuRingCircumference"
+							[attr.stroke-dashoffset]="cpuRingOffset()" />
+					</svg>
+					<span class="cpu-gauge-text">
+						{{ formatarPercentual(m.cpu.usoSistemaPercent) }}
+					</span>
+				</div>
+				<div class="kpi-cpu-meta">
+					<div class="meta-linha">
+						<span>Processo JVM</span>
+						<strong>{{ formatarPercentual(m.cpu.usoJvmPercent) }}</strong>
+					</div>
+					<div class="meta-linha">
+						<span>Load Average</span>
+						<strong>{{ formatarLoadAverage(m.cpu.loadAverage) }}</strong>
+					</div>
+					<div class="meta-linha">
+						<span>Arquitetura</span>
+						<strong>{{ m.ambiente.arquitetura || 'N/D' }}</strong>
+					</div>
+				</div>
+			</div>
+		</article>
+
+		<!-- Memória Heap JVM -->
+		<article class="kpi-card">
+			<div class="kpi-header">
+				<span class="kpi-label">Memória Heap (JVM)</span>
+				<span class="kpi-valor-destaque" [class]="'kpi-valor-destaque texto-' + heapNivel()">
+					{{ formatarPercentual(m.memoria.heap.usoPercent) }}
+				</span>
+			</div>
+			<div class="kpi-metrica-principal">
+				<strong>{{ formatarBytes(m.memoria.heap.usadoBytes) }}</strong>
+				<span class="kpi-divisor">/ {{ formatarBytes(m.memoria.heap.maximoBytes) }}</span>
+			</div>
+			<div class="progresso-trilha" role="progressbar" [attr.aria-valuenow]="limitarPercentual(m.memoria.heap.usoPercent)" aria-valuemin="0" aria-valuemax="100">
+				<div
+					class="progresso-barra"
+					[class]="'progresso-barra barra-' + heapNivel()"
+					[style.width.%]="limitarPercentual(m.memoria.heap.usoPercent)">
+				</div>
+			</div>
+			<div class="kpi-rodape">
+				<span>Alocada (Committed): <strong>{{ formatarBytes(m.memoria.heap.comprometidoBytes) }}</strong></span>
+				<span>Non-Heap: <strong>{{ formatarBytes(m.memoria.nonHeap.usadoBytes) }}</strong></span>
+			</div>
+		</article>
+
+		<!-- Memória Física (RAM) -->
+		<article class="kpi-card">
+			<div class="kpi-header">
+				<span class="kpi-label">Memória Física (RAM)</span>
+				@if (m.memoria.fisica.disponivel) {
+					<span class="kpi-valor-destaque" [class]="'kpi-valor-destaque texto-' + ramNivel()">
+						{{ formatarPercentual(m.memoria.fisica.usoPercent) }}
+					</span>
+				} @else {
+					<span class="kpi-chip">Indisponível</span>
+				}
+			</div>
+			@if (m.memoria.fisica.disponivel) {
+				<div class="kpi-metrica-principal">
+					<strong>{{ formatarBytes(m.memoria.fisica.usadoBytes) }}</strong>
+					<span class="kpi-divisor">/ {{ formatarBytes(m.memoria.fisica.totalBytes) }}</span>
+				</div>
+				<div class="progresso-trilha" role="progressbar" [attr.aria-valuenow]="limitarPercentual(m.memoria.fisica.usoPercent)" aria-valuemin="0" aria-valuemax="100">
+					<div
+						class="progresso-barra"
+						[class]="'progresso-barra barra-' + ramNivel()"
+						[style.width.%]="limitarPercentual(m.memoria.fisica.usoPercent)">
+					</div>
+				</div>
+				<div class="kpi-rodape">
+					<span>Livre: <strong>{{ formatarBytes(m.memoria.fisica.livreBytes) }}</strong></span>
+					@if (m.memoria.swap.disponivel) {
+						<span>Swap: <strong>{{ formatarPercentual(m.memoria.swap.usoPercent) }}</strong></span>
+					}
+				</div>
+			} @else {
+				<p class="kpi-indisponivel">Métricas de memória física não expostas pelo sistema operacional.</p>
+			}
+		</article>
+
+		<!-- Threads & Uptime -->
+		<article class="kpi-card">
+			<div class="kpi-header">
+				<span class="kpi-label">Threads &amp; Uptime</span>
+				@if (m.threads.deadlocks > 0) {
+					<span class="kpi-chip chip-critico">{{ m.threads.deadlocks }} deadlock(s)</span>
+				} @else {
+					<span class="kpi-chip chip-ok">Sem deadlocks</span>
+				}
+			</div>
+			<div class="kpi-metrica-principal">
+				<strong>{{ m.threads.ativas }}</strong>
+				<span class="kpi-divisor">threads ativas</span>
+			</div>
+			<div class="kpi-uptime-box">
+				<span class="uptime-label">Uptime da JVM</span>
+				<strong class="uptime-valor">{{ m.ambiente.uptimeFormatado }}</strong>
+			</div>
+			<div class="kpi-rodape">
+				<span>Pico: <strong>{{ m.threads.pico }}</strong></span>
+				<span>Daemon: <strong>{{ m.threads.daemon }}</strong></span>
+				<span>Classes: <strong>{{ m.classes.carregadas }}</strong></span>
+			</div>
+		</article>
+	</section>
+
+	<!-- Gráficos em Tempo Real -->
+	<section class="graficos-grid" aria-label="Tendências em tempo real">
+		<app-grafico-linha
+			titulo="Uso de CPU em Tempo Real"
+			subtitulo="Últimas 30 coletas (Sistema Operacional vs Processo JVM)"
+			[series]="seriesCpu()"
+			[rotulos]="rotulosHistorico()"
+			unidade="%"
+			[valorMaximo]="100">
+		</app-grafico-linha>
+
+		<app-grafico-linha
+			titulo="Uso de Memória em Tempo Real"
+			subtitulo="Últimas 30 coletas (Heap JVM vs RAM Física)"
+			[series]="seriesMemoria()"
+			[rotulos]="rotulosHistorico()"
+			unidade="%"
+			[valorMaximo]="100">
+		</app-grafico-linha>
+	</section>
+
+	<!-- Armazenamento / Discos -->
+	<section class="secao-card" aria-label="Armazenamento em disco">
+		<div class="secao-header">
+			<div>
+				<h3 class="secao-titulo">Armazenamento / Volumes do Servidor</h3>
+				<p class="secao-subtitulo">Ocupação de espaço em disco nas partições acessíveis pela JVM</p>
+			</div>
+			<span class="kpi-chip">{{ m.discos.length }} volume(s)</span>
+		</div>
+
+		@if (m.discos.length > 0) {
+			<div class="discos-grid">
+				@for (disco of m.discos; track disco.caminho) {
+					<div class="disco-item">
+						<div class="disco-topo">
+							<strong class="disco-caminho">{{ disco.caminho }}</strong>
+							<span
+								class="disco-percent"
+								[class]="'disco-percent texto-' + nivelPorPercentual(disco.usoPercent, 85, 95)">
+								{{ formatarPercentual(disco.usoPercent) }}
+							</span>
+						</div>
+						<div class="progresso-trilha">
+							<div
+								class="progresso-barra"
+								[class]="'progresso-barra barra-' + nivelPorPercentual(disco.usoPercent, 85, 95)"
+								[style.width.%]="limitarPercentual(disco.usoPercent)">
+							</div>
+						</div>
+						<div class="disco-detalhes">
+							<span>Usado: <strong>{{ formatarBytes(disco.usadoBytes) }}</strong></span>
+							<span>Livre: <strong>{{ formatarBytes(disco.disponivelBytes) }}</strong></span>
+							<span>Total: <strong>{{ formatarBytes(disco.totalBytes) }}</strong></span>
+						</div>
+					</div>
+				}
+			</div>
+		} @else {
+			<p class="kpi-indisponivel">Nenhum volume de armazenamento foi detectado.</p>
+		}
+	</section>
+} @else if (carregando()) {
+	<div class="estado-vazio">
+		<div class="spinner-grande" aria-hidden="true"></div>
+		<p>Coletando telemetria inicial do servidor Liferay...</p>
+	</div>
+}

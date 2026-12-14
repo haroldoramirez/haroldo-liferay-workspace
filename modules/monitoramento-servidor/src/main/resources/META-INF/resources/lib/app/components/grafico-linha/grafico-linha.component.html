@@ -1,0 +1,92 @@
+<div class="grafico-card">
+	<div class="grafico-header">
+		<div>
+			<h3 class="grafico-titulo">{{ titulo() }}</h3>
+			@if (subtitulo()) {
+				<p class="grafico-subtitulo">{{ subtitulo() }}</p>
+			}
+		</div>
+		<div class="grafico-legenda">
+			@for (serie of seriesRenderizadas(); track serie.nome) {
+				<span class="legenda-item">
+					<span class="legenda-cor" [style.background]="serie.cor"></span>
+					<span class="legenda-nome">{{ serie.nome }}</span>
+					<strong class="legenda-valor">
+						{{ serie.ultimoValor.toFixed(1) }}{{ unidade() }}
+					</strong>
+				</span>
+			}
+		</div>
+	</div>
+
+	@if (temDados()) {
+		<div class="grafico-canvas">
+			<svg
+				[attr.viewBox]="'0 0 ' + largura + ' ' + altura"
+				preserveAspectRatio="none"
+				class="grafico-svg"
+				role="img"
+				[attr.aria-label]="titulo()">
+				@for (linha of linhasGrade(); track linha.y) {
+					<line
+						[attr.x1]="padEsquerda"
+						[attr.x2]="largura - padDireita"
+						[attr.y1]="linha.y"
+						[attr.y2]="linha.y"
+						class="grade-linha" />
+					<text
+						[attr.x]="padEsquerda - 6"
+						[attr.y]="linha.y + 3"
+						class="grade-texto">
+						{{ linha.rotulo }}
+					</text>
+				}
+
+				@for (serie of seriesRenderizadas(); track serie.nome; let idx = $index) {
+					@if (idx === 0 && serie.areaPath) {
+						<path
+							[attr.d]="serie.areaPath"
+							[attr.fill]="serie.cor"
+							class="serie-area" />
+					}
+					@if (serie.polyline) {
+						<polyline
+							[attr.points]="serie.polyline"
+							[attr.stroke]="serie.cor"
+							class="serie-linha" />
+						<circle
+							[attr.cx]="serie.ultimoX"
+							[attr.cy]="serie.ultimoY"
+							r="3.5"
+							[attr.fill]="serie.cor"
+							class="serie-ponto" />
+					}
+				}
+
+				<text [attr.x]="padEsquerda" [attr.y]="altura - 6" class="eixo-x-texto">
+					{{ primeiroRotulo() }}
+				</text>
+				@if (rotuloMeio()) {
+					<text
+						[attr.x]="(padEsquerda + largura - padDireita) / 2"
+						[attr.y]="altura - 6"
+						text-anchor="middle"
+						class="eixo-x-texto">
+						{{ rotuloMeio() }}
+					</text>
+				}
+				<text
+					[attr.x]="largura - padDireita"
+					[attr.y]="altura - 6"
+					text-anchor="end"
+					class="eixo-x-texto">
+					{{ ultimoRotulo() }}
+				</text>
+			</svg>
+		</div>
+	} @else {
+		<div class="grafico-aguardando">
+			<span>Coletando amostras para exibir a tendência em tempo real...</span>
+		</div>
+	}
+</div>
