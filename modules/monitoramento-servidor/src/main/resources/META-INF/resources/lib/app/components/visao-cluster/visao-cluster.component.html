@@ -1,0 +1,255 @@
+@if (cluster(); as c) {
+	@if (!c.modoCluster) {
+		<section class="dica-cluster-bar" role="note">
+			<div class="dica-cluster-texto">
+				<strong>Modo servidor único ativo:</strong> para monitorar todos os seus 9 nós Liferay em paralelo via HTTP, configure as URLs internas e o token compartilhado em
+				<em>Painel de Controle → Configurações do Sistema → Plataforma → Monitoramento do Servidor (Cluster HTTP)</em>.
+			</div>
+		</section>
+	}
+
+	<!-- KPIs Consolidados do Cluster -->
+	<section class="cluster-kpi-grid" aria-label="Resumo consolidado do cluster">
+		<article class="cluster-kpi-card">
+			<div class="kpi-topo">
+				<span class="kpi-label">Nós do Cluster</span>
+				<span class="kpi-pill" [class.pill-ok]="c.nosOffline === 0" [class.pill-crit]="c.nosOffline > 0">
+					{{ c.nosOnline }} / {{ c.totalNos }} Online
+				</span>
+			</div>
+			<div class="kpi-numero-grande">
+				<strong>{{ c.nosOnline }}</strong>
+				<span class="kpi-sub">de {{ c.totalNos }} servidor(es)</span>
+			</div>
+			<div class="kpi-chips-row">
+				<span class="mini-chip chip-ok">{{ c.nosSaudaveis }} saudável(is)</span>
+				@if (c.nosAtencao > 0) {
+					<span class="mini-chip chip-warn">{{ c.nosAtencao }} atenção</span>
+				}
+				@if (c.nosCriticos > 0) {
+					<span class="mini-chip chip-crit">{{ c.nosCriticos }} crítico(s)</span>
+				}
+				@if (c.nosOffline > 0) {
+					<span class="mini-chip chip-crit">{{ c.nosOffline }} offline</span>
+				}
+			</div>
+		</article>
+
+		<article class="cluster-kpi-card kpi-destaque-req">
+			<div class="kpi-topo">
+				<span class="kpi-label">Requisições Recebidas</span>
+				<span class="kpi-pill pill-azul">
+					{{ c.resumoCluster.requisicoesEmAndamentoTotal }} em andamento
+				</span>
+			</div>
+			<div class="kpi-numero-grande">
+				<strong>{{ formatarRps(c.resumoCluster.requisicoesPorSegundoTotal) }}</strong>
+			</div>
+			<div class="kpi-rodape-duplo">
+				<span>Último min: <strong>{{ formatarNumeroCompacto(c.resumoCluster.requisicoesUltimoMinutoTotal) }}</strong></span>
+				<span>Total: <strong>{{ formatarNumeroCompacto(c.resumoCluster.requisicoesTotalCluster) }}</strong></span>
+				<span>Erros HTTP: <strong>{{ formatarNumeroCompacto(c.resumoCluster.errosHttpTotal) }}</strong></span>
+				<span>Tempo médio: <strong>{{ c.resumoCluster.tempoMedioRespostaClusterMs.toFixed(1) }} ms</strong></span>
+			</div>
+		</article>
+
+		<article class="cluster-kpi-card">
+			<div class="kpi-topo">
+				<span class="kpi-label">CPU &amp; Heap (Cluster)</span>
+				<span class="kpi-valor-cor" [class]="'kpi-valor-cor texto-' + nivelPorPercentual(c.resumoCluster.heapUsoMedioPercent)">
+					Heap {{ formatarPercentual(c.resumoCluster.heapUsoMedioPercent) }}
+				</span>
+			</div>
+			<div class="kpi-numero-grande">
+				<strong>{{ formatarPercentual(c.resumoCluster.cpuMediaSistemaPercent) }}</strong>
+				<span class="kpi-sub">CPU média</span>
+			</div>
+			<div class="kpi-rodape-duplo">
+				<span>CPU JVM média: <strong>{{ formatarPercentual(c.resumoCluster.cpuMediaJvmPercent) }}</strong></span>
+				<span>Heap total: <strong>{{ formatarBytes(c.resumoCluster.heapUsadoTotalBytes) }} / {{ formatarBytes(c.resumoCluster.heapMaximoTotalBytes) }}</strong></span>
+			</div>
+		</article>
+
+		<article class="cluster-kpi-card">
+			<div class="kpi-topo">
+				<span class="kpi-label">RAM &amp; Threads (Cluster)</span>
+				@if (c.resumoCluster.deadlocksTotal > 0) {
+					<span class="kpi-pill pill-crit">{{ c.resumoCluster.deadlocksTotal }} deadlock(s)</span>
+				} @else {
+					<span class="kpi-pill pill-ok">Sem deadlocks</span>
+				}
+			</div>
+			<div class="kpi-numero-grande">
+				<strong>{{ c.resumoCluster.threadsAtivasTotal }}</strong>
+				<span class="kpi-sub">threads ativas</span>
+			</div>
+			<div class="kpi-rodape-duplo">
+				<span>RAM média: <strong>{{ formatarPercentual(c.resumoCluster.ramUsoMedioPercent) }}</strong></span>
+				<span>RAM usada: <strong>{{ formatarBytes(c.resumoCluster.ramUsadaTotalBytes) }} / {{ formatarBytes(c.resumoCluster.ramTotalBytes) }}</strong></span>
+			</div>
+		</article>
+	</section>
+
+	<!-- Gráficos Consolidados do Cluster -->
+	<section class="graficos-cluster-grid" aria-label="Tendências do cluster em tempo real">
+		<app-grafico-linha
+			titulo="Tráfego de Requisições do Cluster (req/s)"
+			subtitulo="Soma da taxa de requisições HTTP recebidas por todos os nós online"
+			[series]="seriesRequisicoesCluster()"
+			[rotulos]="rotulosHistorico()"
+			unidade=" req/s"
+			[valorMaximo]="20"
+			[autoEscala]="true">
+		</app-grafico-linha>
+
+		<app-grafico-linha
+			titulo="CPU &amp; Memória Heap Médias do Cluster"
+			subtitulo="Média percentual dos nós online nas últimas 30 coletas"
+			[series]="seriesRecursosCluster()"
+			[rotulos]="rotulosHistorico()"
+			unidade="%"
+			[valorMaximo]="100">
+		</app-grafico-linha>
+	</section>
+
+	<!-- Tabela / Grid Comparativo dos Nós -->
+	<section class="nos-secao-card" aria-label="Status individual de cada nó Liferay">
+		<div class="nos-header">
+			<div>
+				<h3 class="nos-titulo">Servidores / Nós Liferay ({{ c.totalNos }})</h3>
+				<p class="nos-subtitulo">Clique em "Inspecionar" para ver gráficos individuais, pools de memória, discos e acionar GC em um nó específico</p>
+			</div>
+
+			@if (c.totalNos > 1) {
+				<div class="filtros-nos" role="group" aria-label="Filtrar nós">
+					<button
+						type="button"
+						class="filtro-btn"
+						[class.filtro-ativo]="filtroAtivo() === 'TODOS'"
+						(click)="definirFiltro('TODOS')">
+						Todos ({{ c.totalNos }})
+					</button>
+					<button
+						type="button"
+						class="filtro-btn"
+						[class.filtro-ativo]="filtroAtivo() === 'ONLINE'"
+						(click)="definirFiltro('ONLINE')">
+						Online ({{ c.nosOnline }})
+					</button>
+					<button
+						type="button"
+						class="filtro-btn"
+						[class.filtro-ativo]="filtroAtivo() === 'ALERTA'"
+						(click)="definirFiltro('ALERTA')">
+						Com alerta ({{ c.nosAtencao + c.nosCriticos + c.nosOffline }})
+					</button>
+					<button
+						type="button"
+						class="filtro-btn"
+						[class.filtro-ativo]="filtroAtivo() === 'OFFLINE'"
+						(click)="definirFiltro('OFFLINE')">
+						Offline ({{ c.nosOffline }})
+					</button>
+				</div>
+			}
+		</div>
+
+		<div class="tabela-nos-wrapper">
+			<table class="tabela-nos">
+				<thead>
+					<tr>
+						<th>Nó / Hostname</th>
+						<th>Status</th>
+						<th class="col-num">Req/s</th>
+						<th class="col-num">Req (1m)</th>
+						<th class="col-num">Total Req</th>
+						<th class="col-num">Ativas</th>
+						<th>CPU</th>
+						<th>Heap JVM</th>
+						<th class="col-num">Threads</th>
+						<th class="col-num">Latência</th>
+						<th class="col-acao">Ação</th>
+					</tr>
+				</thead>
+				<tbody>
+					@for (no of nosFiltrados(); track no.id) {
+						<tr [class.linha-offline]="!no.online">
+							<td>
+								<div class="no-ident">
+									<strong>{{ no.nome }}</strong>
+									@if (no.online && no.metricas) {
+										<span class="no-sub">{{ no.metricas.ambiente.hostname }} · {{ no.metricas.ambiente.uptimeFormatado }}</span>
+									} @else {
+										<span class="no-sub">{{ no.url }}</span>
+									}
+								</div>
+							</td>
+							<td>
+								<span class="badge-status" [class]="'badge-status st-' + no.statusGeral.toLowerCase()">
+									{{ labelStatus(no.statusGeral) }}
+								</span>
+							</td>
+							@if (no.online && no.metricas; as m) {
+								<td class="col-num">
+									<strong class="req-destaque">{{ formatarRps(m.requisicoes?.requisicoesPorSegundo) }}</strong>
+								</td>
+								<td class="col-num">{{ formatarNumeroCompacto(m.requisicoes?.requisicoesUltimoMinuto) }}</td>
+								<td class="col-num">{{ formatarNumeroCompacto(m.requisicoes?.totalRequisicoes) }}</td>
+								<td class="col-num">{{ m.requisicoes?.emAndamento ?? 0 }}</td>
+								<td>
+									<div class="mini-metric">
+										<span>{{ formatarPercentual(m.cpu.usoSistemaPercent) }}</span>
+										<div class="mini-bar-track">
+											<div
+												class="mini-bar-fill"
+												[class]="'mini-bar-fill fill-' + nivelPorPercentual(m.cpu.usoSistemaPercent)"
+												[style.width.%]="limitarPercentual(m.cpu.usoSistemaPercent)">
+											</div>
+										</div>
+									</div>
+								</td>
+								<td>
+									<div class="mini-metric">
+										<span>{{ formatarPercentual(m.memoria.heap.usoPercent) }}</span>
+										<div class="mini-bar-track">
+											<div
+												class="mini-bar-fill"
+												[class]="'mini-bar-fill fill-' + nivelPorPercentual(m.memoria.heap.usoPercent)"
+												[style.width.%]="limitarPercentual(m.memoria.heap.usoPercent)">
+											</div>
+										</div>
+									</div>
+								</td>
+								<td class="col-num">{{ m.threads.ativas }}</td>
+								<td class="col-num">{{ no.latenciaMs }} ms</td>
+								<td class="col-acao">
+									<button
+										type="button"
+										class="btn-inspecionar"
+										(click)="inspecionarNo(no.id)">
+										Inspecionar
+									</button>
+								</td>
+							} @else {
+								<td colspan="7" class="col-erro-no">
+									{{ no.erro || 'Servidor não respondeu dentro do tempo limite.' }}
+								</td>
+								<td class="col-num">{{ no.latenciaMs }} ms</td>
+								<td class="col-acao">—</td>
+							}
+						</tr>
+					} @empty {
+						<tr>
+							<td colspan="11" class="col-vazio">Nenhum nó corresponde ao filtro selecionado.</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</section>
+} @else if (carregando()) {
+	<div class="estado-vazio">
+		<div class="spinner-grande" aria-hidden="true"></div>
+		<p>Consultando os servidores Liferay...</p>
+	</div>
+}

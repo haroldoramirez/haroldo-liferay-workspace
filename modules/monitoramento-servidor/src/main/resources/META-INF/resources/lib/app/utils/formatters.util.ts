@@ -82,3 +82,23 @@ export function limitarPercentual(valor: number | null | undefined): number {
 	}
 	return Math.min(100, Math.max(0, valor));
 }
+
+export function formatarNumeroCompacto(valor: number | null | undefined): string {
+	if (valor === null || valor === undefined || !Number.isFinite(valor)) {
+		return '0';
+	}
+	if (valor >= 1_000_000) {
+		return `${(valor / 1_000_000).toFixed(2)}M`;
+	}
+	if (valor >= 10_000) {
+		return `${(valor / 1_000).toFixed(1)}k`;
+	}
+	return Math.round(valor).toLocaleString('pt-BR');
+}
+
+export function formatarRps(valor: number | null | undefined): string {
+	if (valor === null || valor === undefined || !Number.isFinite(valor) || valor < 0) {
+		return '0.0 req/s';
+	}
+	return `${valor.toFixed(1)} req/s`;
+}

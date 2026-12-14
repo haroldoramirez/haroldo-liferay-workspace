@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import javax.management.MBeanServer;
 import javax.management.ObjectName;
@@ -37,6 +38,7 @@ import monitoramento.servidor.dto.ServerMetricsDTO.MemoriaBlocoDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.MemoriaDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.MemoriaPoolDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.MemoriaSistemaDTO;
+import monitoramento.servidor.dto.ServerMetricsDTO.RequisicoesDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.ThreadsDTO;
 
 /**
@@ -57,6 +59,29 @@ public class ServerMetricsCollector {
 
 	private static final Log _log = LogFactoryUtil.getLog(ServerMetricsCollector.class);
 	private static final String _OS_OBJECT_NAME = "java.lang:type=OperatingSystem";
+	private static final String _CATALINA_GRP_QUERY = "Catalina:type=GlobalRequestProcessor,name=*";
+	private static final String _CATALINA_THREAD_POOL_QUERY = "Catalina:type=ThreadPool,name=*";
+
+	private static volatile String _cachedHostname;
+
+	private final RequestMetricsTracker _requestTracker;
+	private final TomcatRequestRateTracker _tomcatRateTracker;
+
+	public ServerMetricsCollector() {
+		this(RequestMetricsTracker.getInstance(), TomcatRequestRateTracker.getInstance());
+	}
+
+	protected ServerMetricsCollector(RequestMetricsTracker requestTracker) {
+		this(requestTracker, TomcatRequestRateTracker.getInstance());
+	}
+
+	protected ServerMetricsCollector(
+		RequestMetricsTracker requestTracker,
+		TomcatRequestRateTracker tomcatRateTracker) {
+
+		_requestTracker = requestTracker != null ? requestTracker : RequestMetricsTracker.getInstance();
+		_tomcatRateTracker = tomcatRateTracker != null ? tomcatRateTracker : TomcatRequestRateTracker.getInstance();
+	}
 
 	public ServerMetricsDTO collect(String servletServerInfo) {
 		ServerMetricsDTO dto = new ServerMetricsDTO();
@@ -70,6 +95,7 @@ public class ServerMetricsCollector {
 		dto.setMemoria(collectMemoria());
 		dto.setThreads(collectThreads());
 		dto.setClasses(collectClasses());
+		dto.setRequisicoes(collectRequisicoes());
 		dto.setGarbageCollectors(collectGarbageCollectors());
 		dto.setDiscos(collectDiscos());
 
@@ -347,6 +373,89 @@ public class ServerMetricsCollector {
 		return classes;
 	}
 
+	protected RequisicoesDTO collectRequisicoes() {
+		RequisicoesDTO dto = new RequisicoesDTO();
+		long nowMs = System.currentTimeMillis();
+		RequestMetricsTracker.Snapshot filterSnapshot = _requestTracker.snapshotAt(nowMs);
+
+		long tomcatRequests = 0L;
+		long tomcatErrors = 0L;
+		long tomcatProcessingTimeMs = 0L;
+		long tomcatBytesSent = 0L;
+		long tomcatBytesReceived = 0L;
+		int tomcatThreadsBusy = 0;
+		boolean tomcatDisponivel = false;
+
+		try {
+			MBeanServer server = ManagementFactory.getPlatformMBeanServer();
+			Set<ObjectName> processors = server.queryNames(new ObjectName(_CATALINA_GRP_QUERY), null);
+
+			if (processors != null && !processors.isEmpty()) {
+				tomcatDisponivel = true;
+				for (ObjectName proc : processors) {
+					tomcatRequests += readMBeanLong(server, proc, "requestCount");
+					tomcatErrors += readMBeanLong(server, proc, "errorCount");
+					tomcatProcessingTimeMs += readMBeanLong(server, proc, "processingTime");
+					tomcatBytesSent += readMBeanLong(server, proc, "bytesSent");
+					tomcatBytesReceived += readMBeanLong(server, proc, "bytesReceived");
+				}
+			}
+
+			Set<ObjectName> threadPools = server.queryNames(new ObjectName(_CATALINA_THREAD_POOL_QUERY), null);
+			if (threadPools != null && !threadPools.isEmpty()) {
+				for (ObjectName pool : threadPools) {
+					tomcatThreadsBusy += (int) readMBeanLong(server, pool, "currentThreadsBusy");
+				}
+			}
+		}
+		catch (Exception ignored) {
+			// Execução fora do Tomcat (ex.: testes unitários)
+		}
+
+		TomcatRequestRateTracker.RateSnapshot tomcatRate = tomcatDisponivel
+			? _tomcatRateTracker.recordAndCompute(nowMs, tomcatRequests, tomcatProcessingTimeMs)
+			: new TomcatRequestRateTracker.RateSnapshot(0.0, 0L, 0.0, 0.0);
+
+		long totalRequisicoes = Math.max(filterSnapshot.getTotalRequisicoes(), tomcatRequests);
+		long totalErros = Math.max(filterSnapshot.getTotalErros(), tomcatErrors);
+		double rps = Math.max(filterSnapshot.getRequisicoesPorSegundo(), tomcatRate.getRequisicoesPorSegundo());
+		long reqUltimoMinuto = Math.max(
+			filterSnapshot.getRequisicoesUltimoMinuto(), tomcatRate.getRequisicoesUltimoMinuto());
+		double picoRps = Math.max(
+			filterSnapshot.getPicoRequisicoesPorSegundo(), tomcatRate.getPicoRequisicoesPorSegundo());
+		int emAndamento = Math.max(filterSnapshot.getEmAndamento(), tomcatThreadsBusy);
+
+		double tempoMedioMs = filterSnapshot.getTotalRequisicoes() > 0 && filterSnapshot.getTempoMedioRespostaMs() > 0.0
+			? filterSnapshot.getTempoMedioRespostaMs()
+			: tomcatRate.getTempoMedioRespostaMs();
+
+		dto.setTotalRequisicoes(totalRequisicoes);
+		dto.setRequisicoesPorSegundo(rps);
+		dto.setRequisicoesUltimoMinuto(reqUltimoMinuto);
+		dto.setEmAndamento(emAndamento);
+		dto.setPicoRequisicoesPorSegundo(picoRps);
+		dto.setTotalErros(totalErros);
+		dto.setTempoMedioRespostaMs(tempoMedioMs);
+		dto.setBytesEnviados(tomcatBytesSent);
+		dto.setBytesRecebidos(tomcatBytesReceived);
+		dto.setFonte(tomcatDisponivel ? "Tomcat JMX + Filtro HTTP" : "Filtro HTTP");
+
+		return dto;
+	}
+
+	private long readMBeanLong(MBeanServer server, ObjectName objectName, String attribute) {
+		try {
+			Object value = server.getAttribute(objectName, attribute);
+			if (value instanceof Number) {
+				return Math.max(0L, ((Number) value).longValue());
+			}
+		}
+		catch (Exception ignored) {
+			// Atributo indisponível neste conector
+		}
+		return 0L;
+	}
+
 	protected List<GarbageCollectorDTO> collectGarbageCollectors() {
 		List<GarbageCollectorDTO> collectors = new ArrayList<>();
 
@@ -489,20 +598,29 @@ public class ServerMetricsCollector {
 	}
 
 	private String resolveHostname() {
+		String cached = _cachedHostname;
+		if (cached != null && !cached.isEmpty()) {
+			return cached;
+		}
+		String resolved = null;
 		try {
 			String hostName = InetAddress.getLocalHost().getHostName();
 			if (hostName != null && !hostName.trim().isEmpty()) {
-				return hostName.trim();
+				resolved = hostName.trim();
 			}
 		}
 		catch (Exception ignored) {
 			// Fallback para variáveis de ambiente
 		}
-		String envHost = System.getenv("COMPUTERNAME");
-		if (envHost == null || envHost.trim().isEmpty()) {
-			envHost = System.getenv("HOSTNAME");
+		if (resolved == null) {
+			String envHost = System.getenv("COMPUTERNAME");
+			if (envHost == null || envHost.trim().isEmpty()) {
+				envHost = System.getenv("HOSTNAME");
+			}
+			resolved = (envHost != null && !envHost.trim().isEmpty()) ? envHost.trim() : "localhost";
 		}
-		return (envHost != null && !envHost.trim().isEmpty()) ? envHost.trim() : "localhost";
+		_cachedHostname = resolved;
+		return resolved;
 	}
 
 	private static double toPercentOrNegative(double ratio) {

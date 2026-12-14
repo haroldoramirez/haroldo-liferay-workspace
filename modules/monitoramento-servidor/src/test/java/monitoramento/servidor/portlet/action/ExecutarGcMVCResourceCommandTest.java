@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -11,15 +12,18 @@ import static org.mockito.Mockito.when;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.nio.charset.StandardCharsets;
 
 import javax.portlet.ResourceRequest;
 import javax.portlet.ResourceResponse;
 
+import monitoramento.servidor.dto.ClusterMetricsDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO;
-import monitoramento.servidor.service.ServerMetricsCollector;
+import monitoramento.servidor.service.ClusterHttpMetricsClient;
+import monitoramento.servidor.service.ClusterHttpMetricsClient.GcExecutionResult;
 import monitoramento.servidor.testutil.InMemoryJSONFactory;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -28,8 +32,7 @@ import org.junit.jupiter.api.Test;
 
 class ExecutarGcMVCResourceCommandTest {
 
-	private ServerMetricsCollector collector;
-	private AtomicBoolean gcInvocado;
+	private ClusterHttpMetricsClient clusterClient;
 	private ExecutarGcMVCResourceCommand command;
 	private ResourceRequest resourceRequest;
 	private ResourceResponse resourceResponse;
@@ -42,14 +45,8 @@ class ExecutarGcMVCResourceCommandTest {
 
 	@BeforeEach
 	void setUp() throws Exception {
-		collector = mock(ServerMetricsCollector.class);
-		gcInvocado = new AtomicBoolean(false);
-		command = new ExecutarGcMVCResourceCommand(collector) {
-			@Override
-			protected void requestGarbageCollection() {
-				gcInvocado.set(true);
-			}
-		};
+		clusterClient = mock(ClusterHttpMetricsClient.class);
+		command = new ExecutarGcMVCResourceCommand(clusterClient);
 		resourceRequest = mock(ResourceRequest.class);
 		resourceResponse = mock(ResourceResponse.class);
 		responseBody = new StringWriter();
@@ -58,28 +55,55 @@ class ExecutarGcMVCResourceCommandTest {
 	}
 
 	@Test
-	void deveSolicitarGcERetornarMemoriaLiberada() throws Exception {
-		when(collector.getCurrentHeapUsedBytes()).thenReturn(800_000_000L);
+	void deveSolicitarGcNoNoAlvoERetornarMemoriaLiberada() throws Exception {
+		when(resourceRequest.getPortletInputStream()).thenReturn(
+			new ByteArrayInputStream("{\"nodeId\":\"no-04\"}".getBytes(StandardCharsets.UTF_8)));
 
 		ServerMetricsDTO atualizado = new ServerMetricsDTO();
 		atualizado.getMemoria().getHeap().setUsadoBytes(550_000_000L);
-		when(collector.collect(any())).thenReturn(atualizado);
+
+		when(clusterClient.executeGcOnNode(eq("no-04"), any())).thenReturn(
+			GcExecutionResult.success(
+				"no-04",
+				"Nó 04",
+				"GC concluído no Nó 04.",
+				800_000_000L,
+				550_000_000L,
+				250_000_000L,
+				atualizado.toJSONObject()));
+		when(clusterClient.collectClusterMetrics(any())).thenReturn(new ClusterMetricsDTO());
 
 		command.doServeResource(resourceRequest, resourceResponse);
 
-		assertTrue(gcInvocado.get());
 		verify(resourceResponse).setProperty(ResourceResponse.HTTP_STATUS_CODE, "200");
 
 		JSONObject json = JSONFactoryUtil.createJSONObject(responseBody.toString());
 		assertTrue(json.getBoolean("success"));
+		assertEquals("no-04", json.getString("nodeId"));
+		assertEquals("Nó 04", json.getString("nodeNome"));
 		assertEquals(800_000_000L, json.getLong("heapAntesBytes"));
 		assertEquals(550_000_000L, json.getLong("heapDepoisBytes"));
 		assertEquals(250_000_000L, json.getLong("memoriaLiberadaBytes"));
 	}
 
 	@Test
-	void deveRetornarHttp500QuandoFalharAoExecutarGc() throws Exception {
-		when(collector.getCurrentHeapUsedBytes()).thenThrow(new RuntimeException("Falha"));
+	void deveRetornarHttp502QuandoNoRemotoFalharNoGc() throws Exception {
+		when(resourceRequest.getPortletInputStream()).thenReturn(null);
+		when(clusterClient.executeGcOnNode(any(), any())).thenReturn(
+			GcExecutionResult.error("Nó offline"));
+
+		command.doServeResource(resourceRequest, resourceResponse);
+
+		verify(resourceResponse).setProperty(ResourceResponse.HTTP_STATUS_CODE, "502");
+
+		JSONObject json = JSONFactoryUtil.createJSONObject(responseBody.toString());
+		assertFalse(json.getBoolean("success"));
+		assertEquals("Nó offline", json.getString("message"));
+	}
+
+	@Test
+	void deveRetornarHttp500QuandoOcorrerExcecaoInesperada() throws Exception {
+		when(clusterClient.executeGcOnNode(any(), any())).thenThrow(new RuntimeException("Falha"));
 
 		command.doServeResource(resourceRequest, resourceResponse);
 

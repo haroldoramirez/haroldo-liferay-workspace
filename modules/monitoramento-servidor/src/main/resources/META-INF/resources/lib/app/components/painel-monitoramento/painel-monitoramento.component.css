@@ -132,6 +132,71 @@
 	color: #a60f0f;
 }
 
+.kpi-chip.chip-azul {
+	background: #e6f0ff;
+	color: #0b5fff;
+}
+
+.req-banner-card {
+	background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
+	border: 1px solid #bfd4ff;
+	border-radius: 10px;
+	padding: 16px 20px;
+	margin-bottom: 18px;
+	box-shadow: 0 2px 6px rgba(11, 95, 255, 0.05);
+}
+
+.req-banner-topo {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 12px;
+}
+
+.req-metricas-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	gap: 10px;
+}
+
+.req-stat {
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: #ffffff;
+	border: 1px solid #e7e7ed;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+.req-stat-label {
+	font-size: 0.72rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: #6b6c7e;
+}
+
+.req-stat-valor {
+	font-size: 1.08rem;
+	font-weight: 700;
+	color: #272833;
+	font-variant-numeric: tabular-nums;
+}
+
+.req-stat-valor.destaque {
+	color: #0b5fff;
+}
+
+.req-stat-valor-sm {
+	font-size: 0.86rem;
+	font-weight: 700;
+	color: #272833;
+	font-variant-numeric: tabular-nums;
+}
+
 .kpi-valor-destaque {
 	font-size: 1.05rem;
 	font-weight: 700;

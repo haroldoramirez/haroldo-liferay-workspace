@@ -24,16 +24,37 @@ export class GraficoLinhaComponent {
 	readonly rotulos = input<string[]>([]);
 	readonly unidade = input<string>('%');
 	readonly valorMaximo = input<number>(100);
+	readonly autoEscala = input<boolean>(false);
 
 	readonly largura = 520;
 	readonly altura = 180;
-	readonly padEsquerda = 38;
+	readonly padEsquerda = 44;
 	readonly padDireita = 14;
 	readonly padTopo = 14;
 	readonly padBase = 24;
 
+	readonly maximoEfetivo = computed(() => {
+		if (!this.autoEscala()) {
+			return Math.max(1, this.valorMaximo());
+		}
+		let maior = 0;
+		for (const serie of this.series()) {
+			for (const valor of serie.valores ?? []) {
+				if (Number.isFinite(valor) && valor > maior) {
+					maior = valor;
+				}
+			}
+		}
+		if (maior <= 0) {
+			return Math.max(4, this.valorMaximo());
+		}
+		const comFolga = maior * 1.25;
+		const passo = comFolga > 100 ? 20 : comFolga > 20 ? 10 : 4;
+		return Math.max(4, Math.ceil(comFolga / passo) * passo);
+	});
+
 	readonly linhasGrade = computed(() => {
-		const max = Math.max(1, this.valorMaximo());
+		const max = this.maximoEfetivo();
 		const alturaUtil = this.altura - this.padTopo - this.padBase;
 		return [0, 0.25, 0.5, 0.75, 1].map((fator) => {
 			const y = this.padTopo + alturaUtil * (1 - fator);
@@ -64,7 +85,7 @@ export class GraficoLinhaComponent {
 
 	readonly seriesRenderizadas = computed<SerieRenderizada[]>(() => {
 		const listaSeries = this.series();
-		const max = Math.max(1, this.valorMaximo());
+		const max = this.maximoEfetivo();
 		const larguraUtil = this.largura - this.padEsquerda - this.padDireita;
 		const alturaUtil = this.altura - this.padTopo - this.padBase;
 		const baseY = this.padTopo + alturaUtil;

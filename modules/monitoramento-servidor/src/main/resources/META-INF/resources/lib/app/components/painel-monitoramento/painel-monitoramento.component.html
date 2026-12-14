@@ -1,9 +1,11 @@
+<app-seletor-no></app-seletor-no>
+
 @if (metricas(); as m) {
 	<!-- Faixa de Alertas / Saúde -->
 	@if (m.alertas.length > 0) {
 		<section class="alertas-box" [class]="'alertas-box status-' + m.statusGeral.toLowerCase()" role="status">
 			<div class="alertas-titulo">
-				Alertas ativos no servidor ({{ m.alertas.length }})
+				Alertas ativos no servidor {{ noSelecionado()?.nome }} ({{ m.alertas.length }})
 			</div>
 			<ul class="alertas-lista">
 				@for (alerta of m.alertas; track alerta.mensagem) {
@@ -19,7 +21,58 @@
 	} @else {
 		<section class="saude-ok-bar" role="status">
 			<span class="saude-ok-dot" aria-hidden="true"></span>
-			<span>Todos os indicadores monitorados estão dentro dos parâmetros normais de operação.</span>
+			<span>
+				Nó <strong>{{ noSelecionado()?.nome || m.ambiente.hostname }}</strong> operando dentro dos parâmetros normais.
+			</span>
+		</section>
+	}
+
+	<!-- Faixa Dedicada de Requisições HTTP do Nó -->
+	@if (m.requisicoes; as req) {
+		<section class="req-banner-card" aria-label="Requisições HTTP recebidas pelo servidor">
+			<div class="req-banner-topo">
+				<div>
+					<h3 class="secao-titulo">Requisições HTTP Recebidas</h3>
+					<p class="secao-subtitulo">Fonte: {{ req.fonte || 'Filtro HTTP' }}</p>
+				</div>
+				<span class="kpi-chip chip-azul">{{ req.emAndamento }} em andamento agora</span>
+			</div>
+			<div class="req-metricas-grid">
+				<div class="req-stat">
+					<span class="req-stat-label">Taxa atual</span>
+					<strong class="req-stat-valor destaque">{{ formatarRps(req.requisicoesPorSegundo) }}</strong>
+				</div>
+				<div class="req-stat">
+					<span class="req-stat-label">Último minuto</span>
+					<strong class="req-stat-valor">{{ formatarNumeroCompacto(req.requisicoesUltimoMinuto) }}</strong>
+				</div>
+				<div class="req-stat">
+					<span class="req-stat-label">Total acumulado</span>
+					<strong class="req-stat-valor">{{ formatarNumeroCompacto(req.totalRequisicoes) }}</strong>
+				</div>
+				<div class="req-stat">
+					<span class="req-stat-label">Pico observado</span>
+					<strong class="req-stat-valor">{{ formatarRps(req.picoRequisicoesPorSegundo) }}</strong>
+				</div>
+				<div class="req-stat">
+					<span class="req-stat-label">Tempo médio</span>
+					<strong class="req-stat-valor">{{ req.tempoMedioRespostaMs.toFixed(1) }} ms</strong>
+				</div>
+				<div class="req-stat">
+					<span class="req-stat-label">Erros (4xx/5xx)</span>
+					<strong class="req-stat-valor" [class.texto-critico]="req.totalErros > 0">
+						{{ formatarNumeroCompacto(req.totalErros) }}
+					</strong>
+				</div>
+				@if (req.bytesEnviados > 0 || req.bytesRecebidos > 0) {
+					<div class="req-stat">
+						<span class="req-stat-label">Tráfego (In / Out)</span>
+						<strong class="req-stat-valor-sm">
+							{{ formatarBytes(req.bytesRecebidos) }} / {{ formatarBytes(req.bytesEnviados) }}
+						</strong>
+					</div>
+				}
+			</div>
 		</section>
 	}
 
@@ -153,6 +206,16 @@
 	<!-- Gráficos em Tempo Real -->
 	<section class="graficos-grid" aria-label="Tendências em tempo real">
 		<app-grafico-linha
+			titulo="Requisições HTTP em Tempo Real"
+			subtitulo="Taxa (req/s) e requisições em andamento neste nó"
+			[series]="seriesRequisicoes()"
+			[rotulos]="rotulosHistorico()"
+			unidade=""
+			[valorMaximo]="10"
+			[autoEscala]="true">
+		</app-grafico-linha>
+
+		<app-grafico-linha
 			titulo="Uso de CPU em Tempo Real"
 			subtitulo="Últimas 30 coletas (Sistema Operacional vs Processo JVM)"
 			[series]="seriesCpu()"
@@ -212,6 +275,11 @@
 			<p class="kpi-indisponivel">Nenhum volume de armazenamento foi detectado.</p>
 		}
 	</section>
+} @else if (noSelecionado(); as noOff) {
+	<div class="alertas-box status-critico" role="alert">
+		<div class="alertas-titulo">Nó {{ noOff.nome }} está offline</div>
+		<p class="kpi-indisponivel">{{ noOff.erro || 'Não foi possível obter métricas deste servidor.' }}</p>
+	</div>
 } @else if (carregando()) {
 	<div class="estado-vazio">
 		<div class="spinner-grande" aria-hidden="true"></div>

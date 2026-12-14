@@ -7,7 +7,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PortletConfig } from '../models/server-metrics.model';
-import { criarMetricasMock } from '../testing/metricas.mock';
+import { criarClusterMock, criarMetricasMock } from '../testing/metricas.mock';
 import { PORTLET_CONFIG } from '../tokens/portlet-config.token';
 import { MonitoramentoService } from './monitoramento.service';
 
@@ -42,49 +42,58 @@ describe('MonitoramentoService', () => {
 		return TestBed.inject(MonitoramentoService);
 	}
 
-	it('deve consultar métricas via GET, atualizar sinais e acumular histórico', () => {
+	it('deve consultar métricas do cluster via GET, atualizar sinais e acumular histórico', () => {
 		const service = setup();
-		const snapshot = criarMetricasMock();
+		const cluster = criarClusterMock();
 
 		let received = false;
 		service.carregarMetricas().subscribe((res) => {
 			received = res.success;
 		});
 
-		const req = httpTesting!.expectOne('/api/metricas/status');
+		const req = httpTesting!.expectOne((r) =>
+			r.url.startsWith('/api/metricas/status?_ts=')
+		);
 		expect(req.request.method).toBe('GET');
+		expect(req.request.headers.get('Cache-Control')).toContain('no-cache');
 		req.flush({
 			success: true,
 			message: 'OK',
-			metricas: snapshot
+			cluster
 		});
 
 		expect(received).toBe(true);
+		expect(service.totalColetas()).toBe(1);
+		expect(service.cluster()?.totalNos).toBe(1);
 		expect(service.metricas()?.ambiente.hostname).toBe('srv-liferay-01');
+		expect(service.historicoCluster().length).toBe(1);
 		expect(service.historico().length).toBe(1);
+		expect(service.historico()[0].requisicoesPorSegundo).toBe(18.5);
 		expect(service.erro()).toBeNull();
-		expect(service.latenciaMs()).toBeGreaterThanOrEqual(1);
 	});
 
-	it('deve solicitar Garbage Collection via POST e atualizar snapshot', () => {
+	it('deve solicitar Garbage Collection via POST enviando o nodeId selecionado', () => {
 		const service = setup();
-		const snapshotPosGc = criarMetricasMock();
+		service.aplicarClusterSnapshot(criarClusterMock());
 
-		service.executarGarbageCollection().subscribe();
+		service.executarGarbageCollection('no-01').subscribe();
 
 		const req = httpTesting!.expectOne('/api/metricas/gc');
 		expect(req.request.method).toBe('POST');
+		expect(req.request.body).toEqual({ nodeId: 'no-01' });
 		req.flush({
 			success: true,
+			nodeId: 'no-01',
+			nodeNome: 'Nó 01',
 			message: 'GC concluído.',
 			heapAntesBytes: 1500000000,
 			heapDepoisBytes: 1073741824,
 			memoriaLiberadaBytes: 426258176,
-			metricas: snapshotPosGc
+			cluster: criarClusterMock(),
+			metricas: criarMetricasMock()
 		});
 
 		expect(service.ultimoResultadoGc()?.memoriaLiberadaBytes).toBe(426258176);
-		expect(service.metricas()?.ambiente.hostname).toBe('srv-liferay-01');
 		expect(service.executandoGc()).toBe(false);
 	});
 
@@ -102,7 +111,7 @@ describe('MonitoramentoService', () => {
 		expect(service.erro()).toContain('não configurada');
 	});
 
-	it('deve alternar auto-refresh e atualizar intervalo de coleta', () => {
+	it('deve alternar auto-refresh, intervalo e seleção de nó', () => {
 		const service = setup();
 
 		expect(service.autoRefreshAtivo()).toBe(true);
@@ -111,5 +120,8 @@ describe('MonitoramentoService', () => {
 
 		service.definirIntervaloMs(10000);
 		expect(service.intervaloMs()).toBe(10000);
+
+		service.selecionarNo('no-05');
+		expect(service.noSelecionadoId()).toBe('no-05');
 	});
 });

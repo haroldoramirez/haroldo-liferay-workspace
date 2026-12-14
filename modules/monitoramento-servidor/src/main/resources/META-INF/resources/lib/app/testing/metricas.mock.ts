@@ -1,4 +1,8 @@
-import { ServerMetrics } from '../models/server-metrics.model';
+import {
+	ClusterMetrics,
+	NodeSnapshot,
+	ServerMetrics
+} from '../models/server-metrics.model';
 
 export function criarMetricasMock(overrides?: Partial<ServerMetrics>): ServerMetrics {
 	return {
@@ -94,6 +98,18 @@ export function criarMetricasMock(overrides?: Partial<ServerMetrics>): ServerMet
 			totalCarregadas: 19100,
 			descarregadas: 600
 		},
+		requisicoes: {
+			totalRequisicoes: 12450,
+			requisicoesPorSegundo: 18.5,
+			requisicoesUltimoMinuto: 980,
+			emAndamento: 4,
+			picoRequisicoesPorSegundo: 42.0,
+			totalErros: 3,
+			tempoMedioRespostaMs: 38.4,
+			bytesEnviados: 52428800,
+			bytesRecebidos: 4194304,
+			fonte: 'Tomcat JMX + Filtro HTTP'
+		},
 		garbageCollectors: [
 			{
 				nome: 'G1 Young Generation',
@@ -112,6 +128,57 @@ export function criarMetricasMock(overrides?: Partial<ServerMetrics>): ServerMet
 				usoPercent: 40.0
 			}
 		],
+		...overrides
+	};
+}
+
+export function criarClusterMock(
+	metricasOverride?: Partial<ServerMetrics>,
+	overrides?: Partial<ClusterMetrics>
+): ClusterMetrics {
+	const m = criarMetricasMock(metricasOverride);
+	const no: NodeSnapshot = {
+		id: 'no-01',
+		nome: 'Nó 01',
+		url: 'http://10.0.0.11:8080',
+		local: false,
+		online: true,
+		statusGeral: m.statusGeral,
+		latenciaMs: 14,
+		erro: '',
+		metricas: m
+	};
+
+	return {
+		modoCluster: true,
+		statusGeral: m.statusGeral,
+		coletadoEm: m.coletadoEm,
+		coletadoEmEpochMs: m.coletadoEmEpochMs,
+		totalNos: 1,
+		nosOnline: 1,
+		nosOffline: 0,
+		nosSaudaveis: m.statusGeral === 'SAUDAVEL' ? 1 : 0,
+		nosAtencao: m.statusGeral === 'ATENCAO' ? 1 : 0,
+		nosCriticos: m.statusGeral === 'CRITICO' ? 1 : 0,
+		resumoCluster: {
+			cpuMediaSistemaPercent: m.cpu.usoSistemaPercent,
+			cpuMediaJvmPercent: m.cpu.usoJvmPercent,
+			heapUsadoTotalBytes: m.memoria.heap.usadoBytes,
+			heapMaximoTotalBytes: m.memoria.heap.maximoBytes,
+			heapUsoMedioPercent: m.memoria.heap.usoPercent,
+			ramUsadaTotalBytes: m.memoria.fisica.usadoBytes,
+			ramTotalBytes: m.memoria.fisica.totalBytes,
+			ramUsoMedioPercent: m.memoria.fisica.usoPercent,
+			threadsAtivasTotal: m.threads.ativas,
+			deadlocksTotal: m.threads.deadlocks,
+			requisicoesTotalCluster: m.requisicoes.totalRequisicoes,
+			requisicoesPorSegundoTotal: m.requisicoes.requisicoesPorSegundo,
+			requisicoesUltimoMinutoTotal: m.requisicoes.requisicoesUltimoMinuto,
+			requisicoesEmAndamentoTotal: m.requisicoes.emAndamento,
+			errosHttpTotal: m.requisicoes.totalErros,
+			tempoMedioRespostaClusterMs: m.requisicoes.tempoMedioRespostaMs
+		},
+		nos: [no],
 		...overrides
 	};
 }

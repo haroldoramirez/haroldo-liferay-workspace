@@ -3,24 +3,27 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { MonitoramentoService } from '../../services/monitoramento.service';
-import { criarMetricasMock } from '../../testing/metricas.mock';
+import { criarClusterMock } from '../../testing/metricas.mock';
 import { PainelMonitoramentoComponent } from './painel-monitoramento.component';
 
 describe('PainelMonitoramentoComponent', () => {
-	it('deve renderizar KPIs e faixa saudável quando não houver alertas', async () => {
+	it('deve renderizar KPIs, tráfego de requisições HTTP e faixa saudável', async () => {
 		await TestBed.configureTestingModule({
 			imports: [PainelMonitoramentoComponent],
 			providers: [provideZonelessChangeDetection(), provideHttpClient()]
 		}).compileComponents();
 
 		const service = TestBed.inject(MonitoramentoService);
-		service.metricas.set(criarMetricasMock());
+		service.aplicarClusterSnapshot(criarClusterMock());
 
 		const fixture = TestBed.createComponent(PainelMonitoramentoComponent);
 		fixture.detectChanges();
 
 		const text = fixture.nativeElement.textContent;
 		expect(fixture.nativeElement.querySelector('.saude-ok-bar')).not.toBeNull();
+		expect(text).toContain('Requisições HTTP Recebidas');
+		expect(text).toContain('18.5 req/s');
+		expect(text).toContain('4 em andamento agora');
 		expect(text).toContain('32.5%');
 		expect(text).toContain('8 núcleos');
 		expect(text).toContain('01h 01m 01s');
@@ -34,8 +37,8 @@ describe('PainelMonitoramentoComponent', () => {
 		}).compileComponents();
 
 		const service = TestBed.inject(MonitoramentoService);
-		service.metricas.set(
-			criarMetricasMock({
+		service.aplicarClusterSnapshot(
+			criarClusterMock({
 				statusGeral: 'CRITICO',
 				alertas: [
 					{

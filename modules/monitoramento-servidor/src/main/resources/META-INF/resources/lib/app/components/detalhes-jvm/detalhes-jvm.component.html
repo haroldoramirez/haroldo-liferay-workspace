@@ -1,3 +1,5 @@
+<app-seletor-no></app-seletor-no>
+
 @if (metricas(); as m) {
 	<!-- Ambiente e Plataforma Liferay -->
 	<section class="detalhes-card" aria-label="Informações do ambiente e Liferay">
@@ -68,7 +70,7 @@
 					@if (executandoGc()) {
 						Executando GC...
 					} @else {
-						Solicitar GC
+						Solicitar GC{{ noSelecionado() ? ' (' + noSelecionado()!.nome + ')' : '' }}
 					}
 				</button>
 			</div>

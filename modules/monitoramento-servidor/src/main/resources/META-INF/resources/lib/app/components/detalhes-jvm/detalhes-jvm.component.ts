@@ -7,6 +7,7 @@ import {
 	limitarPercentual,
 	nivelPorPercentual
 } from '../../utils/formatters.util';
+import { SeletorNoComponent } from '../seletor-no/seletor-no.component';
 
 interface EstadoThreadItem {
 	estado: string;
@@ -27,12 +28,14 @@ const CORES_ESTADO_THREAD: Record<string, string> = {
 @Component({
 	selector: 'app-detalhes-jvm',
 	standalone: true,
+	imports: [SeletorNoComponent],
 	templateUrl: './detalhes-jvm.component.html',
 	styleUrl: './detalhes-jvm.component.css'
 })
 export class DetalhesJvmComponent {
 	private readonly monitoramentoService = inject(MonitoramentoService);
 
+	readonly noSelecionado = this.monitoramentoService.noSelecionado;
 	readonly metricas = this.monitoramentoService.metricas;
 	readonly executandoGc = this.monitoramentoService.executandoGc;
 	readonly ultimoResultadoGc = this.monitoramentoService.ultimoResultadoGc;
@@ -83,11 +86,13 @@ export class DetalhesJvmComponent {
 		if (this.executandoGc()) {
 			return;
 		}
-		this.monitoramentoService.executarGarbageCollection().subscribe({
-			error: () => {
-				// Erro já exposto no sinal erro do serviço
-			}
-		});
+		this.monitoramentoService
+			.executarGarbageCollection(this.noSelecionado()?.id)
+			.subscribe({
+				error: () => {
+					// Erro já exposto no sinal erro do serviço
+				}
+			});
 	}
 
 	fecharResultadoGc(): void {

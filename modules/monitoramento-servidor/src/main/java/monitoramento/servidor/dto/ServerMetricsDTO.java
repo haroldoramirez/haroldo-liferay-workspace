@@ -29,6 +29,7 @@ public class ServerMetricsDTO {
 	private MemoriaDTO memoria = new MemoriaDTO();
 	private ThreadsDTO threads = new ThreadsDTO();
 	private ClassesDTO classes = new ClassesDTO();
+	private RequisicoesDTO requisicoes = new RequisicoesDTO();
 	private List<GarbageCollectorDTO> garbageCollectors = new ArrayList<>();
 	private List<DiscoDTO> discos = new ArrayList<>();
 
@@ -104,6 +105,14 @@ public class ServerMetricsDTO {
 		this.classes = classes != null ? classes : new ClassesDTO();
 	}
 
+	public RequisicoesDTO getRequisicoes() {
+		return requisicoes;
+	}
+
+	public void setRequisicoes(RequisicoesDTO requisicoes) {
+		this.requisicoes = requisicoes != null ? requisicoes : new RequisicoesDTO();
+	}
+
 	public List<GarbageCollectorDTO> getGarbageCollectors() {
 		return Collections.unmodifiableList(garbageCollectors);
 	}
@@ -140,6 +149,7 @@ public class ServerMetricsDTO {
 		json.put("memoria", memoria.toJSONObject());
 		json.put("threads", threads.toJSONObject());
 		json.put("classes", classes.toJSONObject());
+		json.put("requisicoes", requisicoes.toJSONObject());
 
 		JSONArray gcArray = JSONFactoryUtil.createJSONArray();
 		for (GarbageCollectorDTO gc : garbageCollectors) {
@@ -877,6 +887,116 @@ public class ServerMetricsDTO {
 			json.put("livreBytes", livreBytes);
 			json.put("disponivelBytes", disponivelBytes);
 			json.put("usoPercent", usoPercent);
+			return json;
+		}
+
+	}
+
+	public static class RequisicoesDTO {
+
+		private long totalRequisicoes;
+		private double requisicoesPorSegundo;
+		private long requisicoesUltimoMinuto;
+		private int emAndamento;
+		private double picoRequisicoesPorSegundo;
+		private long totalErros;
+		private double tempoMedioRespostaMs;
+		private long bytesEnviados;
+		private long bytesRecebidos;
+		private String fonte = "";
+
+		public long getTotalRequisicoes() {
+			return totalRequisicoes;
+		}
+
+		public void setTotalRequisicoes(long totalRequisicoes) {
+			this.totalRequisicoes = Math.max(0L, totalRequisicoes);
+		}
+
+		public double getRequisicoesPorSegundo() {
+			return requisicoesPorSegundo;
+		}
+
+		public void setRequisicoesPorSegundo(double requisicoesPorSegundo) {
+			this.requisicoesPorSegundo = Math.max(0.0, requisicoesPorSegundo);
+		}
+
+		public long getRequisicoesUltimoMinuto() {
+			return requisicoesUltimoMinuto;
+		}
+
+		public void setRequisicoesUltimoMinuto(long requisicoesUltimoMinuto) {
+			this.requisicoesUltimoMinuto = Math.max(0L, requisicoesUltimoMinuto);
+		}
+
+		public int getEmAndamento() {
+			return emAndamento;
+		}
+
+		public void setEmAndamento(int emAndamento) {
+			this.emAndamento = Math.max(0, emAndamento);
+		}
+
+		public double getPicoRequisicoesPorSegundo() {
+			return picoRequisicoesPorSegundo;
+		}
+
+		public void setPicoRequisicoesPorSegundo(double picoRequisicoesPorSegundo) {
+			this.picoRequisicoesPorSegundo = Math.max(0.0, picoRequisicoesPorSegundo);
+		}
+
+		public long getTotalErros() {
+			return totalErros;
+		}
+
+		public void setTotalErros(long totalErros) {
+			this.totalErros = Math.max(0L, totalErros);
+		}
+
+		public double getTempoMedioRespostaMs() {
+			return tempoMedioRespostaMs;
+		}
+
+		public void setTempoMedioRespostaMs(double tempoMedioRespostaMs) {
+			this.tempoMedioRespostaMs = Math.max(0.0, tempoMedioRespostaMs);
+		}
+
+		public long getBytesEnviados() {
+			return bytesEnviados;
+		}
+
+		public void setBytesEnviados(long bytesEnviados) {
+			this.bytesEnviados = Math.max(0L, bytesEnviados);
+		}
+
+		public long getBytesRecebidos() {
+			return bytesRecebidos;
+		}
+
+		public void setBytesRecebidos(long bytesRecebidos) {
+			this.bytesRecebidos = Math.max(0L, bytesRecebidos);
+		}
+
+		public String getFonte() {
+			return fonte;
+		}
+
+		public void setFonte(String fonte) {
+			this.fonte = fonte != null ? fonte : "";
+		}
+
+		public JSONObject toJSONObject() {
+			JSONObject json = JSONFactoryUtil.createJSONObject();
+			json.put("totalRequisicoes", totalRequisicoes);
+			json.put("requisicoesPorSegundo", requisicoesPorSegundo);
+			json.put("requisicoesUltimoMinuto", requisicoesUltimoMinuto);
+			json.put("emAndamento", emAndamento);
+			json.put("picoRequisicoesPorSegundo", picoRequisicoesPorSegundo);
+			json.put("totalErros", totalErros);
+			json.put("tempoMedioRespostaMs", tempoMedioRespostaMs);
+			json.put("bytesEnviados", bytesEnviados);
+			json.put("bytesRecebidos", bytesRecebidos);
+			json.put("fonte", fonte);
 			return json;
 		}
 

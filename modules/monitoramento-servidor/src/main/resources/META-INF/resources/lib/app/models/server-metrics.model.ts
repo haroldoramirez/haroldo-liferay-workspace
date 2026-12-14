@@ -1,4 +1,5 @@
 export type StatusGeral = 'SAUDAVEL' | 'ATENCAO' | 'CRITICO';
+export type StatusNo = StatusGeral | 'OFFLINE';
 
 export interface UsuarioAutenticado {
 	autenticado: boolean;
@@ -91,6 +92,19 @@ export interface ClassesMetricas {
 	descarregadas: number;
 }
 
+export interface RequisicoesMetricas {
+	totalRequisicoes: number;
+	requisicoesPorSegundo: number;
+	requisicoesUltimoMinuto: number;
+	emAndamento: number;
+	picoRequisicoesPorSegundo: number;
+	totalErros: number;
+	tempoMedioRespostaMs: number;
+	bytesEnviados: number;
+	bytesRecebidos: number;
+	fonte: string;
+}
+
 export interface GarbageCollectorMetricas {
 	nome: string;
 	execucoes: number;
@@ -117,22 +131,73 @@ export interface ServerMetrics {
 	memoria: MemoriaMetricas;
 	threads: ThreadsMetricas;
 	classes: ClassesMetricas;
+	requisicoes: RequisicoesMetricas;
 	garbageCollectors: GarbageCollectorMetricas[];
 	discos: DiscoMetricas[];
+}
+
+export interface ResumoClusterMetricas {
+	cpuMediaSistemaPercent: number;
+	cpuMediaJvmPercent: number;
+	heapUsadoTotalBytes: number;
+	heapMaximoTotalBytes: number;
+	heapUsoMedioPercent: number;
+	ramUsadaTotalBytes: number;
+	ramTotalBytes: number;
+	ramUsoMedioPercent: number;
+	threadsAtivasTotal: number;
+	deadlocksTotal: number;
+	requisicoesTotalCluster: number;
+	requisicoesPorSegundoTotal: number;
+	requisicoesUltimoMinutoTotal: number;
+	requisicoesEmAndamentoTotal: number;
+	errosHttpTotal: number;
+	tempoMedioRespostaClusterMs: number;
+}
+
+export interface NodeSnapshot {
+	id: string;
+	nome: string;
+	url: string;
+	local: boolean;
+	online: boolean;
+	statusGeral: StatusNo;
+	latenciaMs: number;
+	erro: string;
+	metricas?: ServerMetrics;
+}
+
+export interface ClusterMetrics {
+	modoCluster: boolean;
+	statusGeral: StatusGeral;
+	coletadoEm: string;
+	coletadoEmEpochMs: number;
+	totalNos: number;
+	nosOnline: number;
+	nosOffline: number;
+	nosSaudaveis: number;
+	nosAtencao: number;
+	nosCriticos: number;
+	resumoCluster: ResumoClusterMetricas;
+	nos: NodeSnapshot[];
 }
 
 export interface MetricasApiResponse {
 	success: boolean;
 	message: string;
+	cluster?: ClusterMetrics;
 	metricas?: ServerMetrics;
 }
 
 export interface GcApiResponse {
 	success: boolean;
+	nodeId?: string;
+	nodeNome?: string;
 	message: string;
 	heapAntesBytes?: number;
 	heapDepoisBytes?: number;
 	memoriaLiberadaBytes?: number;
+	cluster?: ClusterMetrics;
 	metricas?: ServerMetrics;
 }
 
@@ -143,6 +208,8 @@ export interface HistoricoPonto {
 	heapPercent: number;
 	ramPercent: number;
 	threadsAtivas: number;
+	requisicoesPorSegundo: number;
+	requisicoesEmAndamento: number;
 }
 
 export interface SerieGrafico {

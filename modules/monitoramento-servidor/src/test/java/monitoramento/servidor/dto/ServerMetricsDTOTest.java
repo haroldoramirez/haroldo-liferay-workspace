@@ -58,6 +58,13 @@ class ServerMetricsDTOTest {
 		dto.getThreads().setPico(150);
 		dto.getThreads().setPorEstado(Map.of("RUNNABLE", 40, "WAITING", 80));
 
+		dto.getRequisicoes().setTotalRequisicoes(12500L);
+		dto.getRequisicoes().setRequisicoesPorSegundo(18.4);
+		dto.getRequisicoes().setRequisicoesUltimoMinuto(950L);
+		dto.getRequisicoes().setEmAndamento(6);
+		dto.getRequisicoes().setTotalErros(3L);
+		dto.getRequisicoes().setFonte("Tomcat JMX + Filtro HTTP");
+
 		GarbageCollectorDTO gc = new GarbageCollectorDTO();
 		gc.setNome("G1 Young Generation");
 		gc.setExecucoes(42);
@@ -80,6 +87,9 @@ class ServerMetricsDTOTest {
 		assertTrue(json.getJSONObject("memoria").getJSONObject("fisica").getBoolean("disponivel"));
 		assertEquals(120, json.getJSONObject("threads").getInt("ativas"));
 		assertEquals(40, json.getJSONObject("threads").getJSONObject("porEstado").getInt("RUNNABLE"));
+		assertEquals(12500L, json.getJSONObject("requisicoes").getLong("totalRequisicoes"));
+		assertEquals(18.4, json.getJSONObject("requisicoes").getDouble("requisicoesPorSegundo"));
+		assertEquals(6, json.getJSONObject("requisicoes").getInt("emAndamento"));
 
 		JSONArray alertas = json.getJSONArray("alertas");
 		assertEquals(1, alertas.length());

@@ -1,7 +1,9 @@
 import { Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { UsuarioAutenticadoComponent } from './components/usuario-autenticado/usuario-autenticado.component';
 import { MonitoramentoService } from './services/monitoramento.service';
+import { formatarRps } from './utils/formatters.util';
 
 @Component({
 	selector: 'app-monitoramento-servidor',
@@ -18,15 +20,21 @@ import { MonitoramentoService } from './services/monitoramento.service';
 export class AppComponent implements OnInit, OnDestroy {
 	private readonly monitoramentoService = inject(MonitoramentoService);
 
-	private timerId: ReturnType<typeof setInterval> | null = null;
+	private timerId: ReturnType<typeof setTimeout> | null = null;
+	private currentRequestSub: Subscription | null = null;
+	private destroyed = false;
 
+	readonly cluster = this.monitoramentoService.cluster;
 	readonly metricas = this.monitoramentoService.metricas;
 	readonly carregando = this.monitoramentoService.carregando;
 	readonly erro = this.monitoramentoService.erro;
 	readonly latenciaMs = this.monitoramentoService.latenciaMs;
 	readonly ultimaAtualizacao = this.monitoramentoService.ultimaAtualizacao;
+	readonly totalColetas = this.monitoramentoService.totalColetas;
 	readonly autoRefreshAtivo = this.monitoramentoService.autoRefreshAtivo;
 	readonly intervaloMs = this.monitoramentoService.intervaloMs;
+
+	readonly formatarRps = formatarRps;
 
 	readonly opcoesIntervalo = [
 		{ valor: 2000, rotulo: '2s' },
@@ -36,7 +44,7 @@ export class AppComponent implements OnInit, OnDestroy {
 	];
 
 	readonly statusLabel = computed(() => {
-		const status = this.metricas()?.statusGeral;
+		const status = this.cluster()?.statusGeral ?? this.metricas()?.statusGeral;
 		if (status === 'CRITICO') {
 			return 'Crítico';
 		}
@@ -50,7 +58,7 @@ export class AppComponent implements OnInit, OnDestroy {
 	});
 
 	readonly statusClasse = computed(() => {
-		const status = this.metricas()?.statusGeral;
+		const status = this.cluster()?.statusGeral ?? this.metricas()?.statusGeral;
 		if (status === 'CRITICO') {
 			return 'status-critico';
 		}
@@ -64,28 +72,27 @@ export class AppComponent implements OnInit, OnDestroy {
 	});
 
 	ngOnInit(): void {
-		this.atualizarAgora();
-		this.reconfigurarTimer();
+		this.destroyed = false;
+		this.executarColeta(true);
 	}
 
 	ngOnDestroy(): void {
+		this.destroyed = true;
 		this.pararTimer();
+		this.cancelarRequisicaoEmAndamento();
 	}
 
 	atualizarAgora(): void {
-		if (this.carregando()) {
-			return;
-		}
-		this.monitoramentoService.carregarMetricas().subscribe({
-			error: () => {
-				// Erro tratado pelo estado reativo do serviço
-			}
-		});
+		this.executarColeta(true);
 	}
 
 	alternarAutoRefresh(): void {
 		this.monitoramentoService.alternarAutoRefresh();
-		this.reconfigurarTimer();
+		if (this.autoRefreshAtivo()) {
+			this.agendarProximaColeta();
+		} else {
+			this.pararTimer();
+		}
 	}
 
 	alterarIntervalo(event: Event): void {
@@ -93,22 +100,63 @@ export class AppComponent implements OnInit, OnDestroy {
 		const novoIntervalo = Number(target?.value);
 		if (Number.isFinite(novoIntervalo) && novoIntervalo >= 1000) {
 			this.monitoramentoService.definirIntervaloMs(novoIntervalo);
-			this.reconfigurarTimer();
+			if (this.autoRefreshAtivo()) {
+				this.agendarProximaColeta();
+			}
 		}
 	}
 
-	private reconfigurarTimer(): void {
+	private executarColeta(forcar: boolean): void {
+		if (this.destroyed) {
+			return;
+		}
+
+		if (forcar) {
+			this.pararTimer();
+			this.cancelarRequisicaoEmAndamento();
+		} else if (this.carregando()) {
+			return;
+		}
+
+		const sub = this.monitoramentoService.carregarMetricas().subscribe({
+			next: () => {
+				if (this.currentRequestSub === sub) {
+					this.currentRequestSub = null;
+				}
+				this.agendarProximaColeta();
+			},
+			error: () => {
+				if (this.currentRequestSub === sub) {
+					this.currentRequestSub = null;
+				}
+				this.agendarProximaColeta();
+			}
+		});
+
+		this.currentRequestSub = sub;
+	}
+
+	private agendarProximaColeta(): void {
 		this.pararTimer();
-		if (this.autoRefreshAtivo()) {
-			this.timerId = setInterval(() => {
-				this.atualizarAgora();
-			}, this.intervaloMs());
+		if (this.destroyed || !this.autoRefreshAtivo()) {
+			return;
+		}
+		this.timerId = setTimeout(() => {
+			this.timerId = null;
+			this.executarColeta(false);
+		}, this.intervaloMs());
+	}
+
+	private cancelarRequisicaoEmAndamento(): void {
+		if (this.currentRequestSub) {
+			this.currentRequestSub.unsubscribe();
+			this.currentRequestSub = null;
 		}
 	}
 
 	private pararTimer(): void {
 		if (this.timerId !== null) {
-			clearInterval(this.timerId);
+			clearTimeout(this.timerId);
 			this.timerId = null;
 		}
 	}

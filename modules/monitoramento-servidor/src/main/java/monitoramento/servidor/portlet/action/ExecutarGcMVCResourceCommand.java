@@ -8,8 +8,12 @@ import com.liferay.portal.kernel.portlet.bridges.mvc.BaseMVCResourceCommand;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCResourceCommand;
 import com.liferay.portal.kernel.util.ContentTypes;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 
 import javax.portlet.PortletContext;
 import javax.portlet.PortletSession;
@@ -18,14 +22,17 @@ import javax.portlet.ResourceResponse;
 import javax.servlet.http.HttpServletResponse;
 
 import monitoramento.servidor.constants.MonitoramentoServidorPortletKeys;
-import monitoramento.servidor.dto.ServerMetricsDTO;
-import monitoramento.servidor.service.ServerMetricsCollector;
+import monitoramento.servidor.dto.ClusterMetricsDTO;
+import monitoramento.servidor.service.ClusterHttpMetricsClient;
+import monitoramento.servidor.service.ClusterHttpMetricsClient.GcExecutionResult;
 
 import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Reference;
 
 /**
  * ResourceCommand para solicitar manualmente uma coleta de lixo (Garbage
- * Collection) na JVM e retornar o comparativo de memória Heap antes e depois.
+ * Collection) na JVM local ou em um nó específico do cluster configurado via
+ * fan-out HTTP.
  */
 @Component(
 	immediate = true,
@@ -39,14 +46,14 @@ public class ExecutarGcMVCResourceCommand extends BaseMVCResourceCommand {
 
 	private static final Log _log = LogFactoryUtil.getLog(ExecutarGcMVCResourceCommand.class);
 
-	private final ServerMetricsCollector _collector;
+	@Reference
+	private ClusterHttpMetricsClient _clusterClient;
 
 	public ExecutarGcMVCResourceCommand() {
-		this(new ServerMetricsCollector());
 	}
 
-	protected ExecutarGcMVCResourceCommand(ServerMetricsCollector collector) {
-		_collector = collector;
+	protected ExecutarGcMVCResourceCommand(ClusterHttpMetricsClient clusterClient) {
+		_clusterClient = clusterClient;
 	}
 
 	@Override
@@ -54,23 +61,38 @@ public class ExecutarGcMVCResourceCommand extends BaseMVCResourceCommand {
 		throws Exception {
 
 		try {
-			long heapAntes = _collector.getCurrentHeapUsedBytes();
-
-			requestGarbageCollection();
+			ClusterHttpMetricsClient client = _clusterClient != null
+				? _clusterClient
+				: new ClusterHttpMetricsClient();
 
 			String serverInfo = resolveServerInfo(resourceRequest);
-			ServerMetricsDTO metrics = _collector.collect(serverInfo);
+			String targetNodeId = resolveNodeId(resourceRequest);
 
-			long heapDepois = metrics.getMemoria().getHeap().getUsadoBytes();
-			long memoriaLiberada = Math.max(0L, heapAntes - heapDepois);
+			GcExecutionResult result = client.executeGcOnNode(targetNodeId, serverInfo);
+
+			if (!result.isSuccess()) {
+				JSONObject errorJSON = JSONFactoryUtil.createJSONObject();
+				errorJSON.put("success", false);
+				errorJSON.put("message", result.getMessage());
+
+				writeJsonResponse(resourceResponse, HttpServletResponse.SC_BAD_GATEWAY, errorJSON);
+				return;
+			}
+
+			ClusterMetricsDTO updatedCluster = client.collectClusterMetrics(serverInfo);
 
 			JSONObject responseJSON = JSONFactoryUtil.createJSONObject();
 			responseJSON.put("success", true);
-			responseJSON.put("message", "Solicitação de Garbage Collection concluída.");
-			responseJSON.put("heapAntesBytes", heapAntes);
-			responseJSON.put("heapDepoisBytes", heapDepois);
-			responseJSON.put("memoriaLiberadaBytes", memoriaLiberada);
-			responseJSON.put("metricas", metrics.toJSONObject());
+			responseJSON.put("nodeId", result.getNodeId());
+			responseJSON.put("nodeNome", result.getNodeNome());
+			responseJSON.put("message", result.getMessage());
+			responseJSON.put("heapAntesBytes", result.getHeapAntesBytes());
+			responseJSON.put("heapDepoisBytes", result.getHeapDepoisBytes());
+			responseJSON.put("memoriaLiberadaBytes", result.getMemoriaLiberadaBytes());
+			responseJSON.put("cluster", updatedCluster.toJSONObject());
+			if (result.getMetricasJson() != null) {
+				responseJSON.put("metricas", result.getMetricasJson());
+			}
 
 			writeJsonResponse(resourceResponse, HttpServletResponse.SC_OK, responseJSON);
 		}
@@ -85,8 +107,36 @@ public class ExecutarGcMVCResourceCommand extends BaseMVCResourceCommand {
 		}
 	}
 
-	protected void requestGarbageCollection() {
-		System.gc();
+	protected String resolveNodeId(ResourceRequest resourceRequest) {
+		String param = resourceRequest.getParameter("nodeId");
+		if (param != null && !param.trim().isEmpty()) {
+			return param.trim();
+		}
+
+		try {
+			InputStream inputStream = resourceRequest.getPortletInputStream();
+			if (inputStream == null) {
+				return "";
+			}
+			StringBuilder sb = new StringBuilder();
+			try (BufferedReader reader = new BufferedReader(
+				new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
+
+				String line;
+				while ((line = reader.readLine()) != null) {
+					sb.append(line);
+				}
+			}
+			String body = sb.toString().trim();
+			if (body.startsWith("{")) {
+				JSONObject bodyJson = JSONFactoryUtil.createJSONObject(body);
+				return bodyJson.getString("nodeId", "").trim();
+			}
+		}
+		catch (Exception ignored) {
+			// Sem corpo JSON ou corpo vazio
+		}
+		return "";
 	}
 
 	private String resolveServerInfo(ResourceRequest resourceRequest) {

@@ -3,22 +3,26 @@ import { SerieGrafico } from '../../models/server-metrics.model';
 import { MonitoramentoService } from '../../services/monitoramento.service';
 import {
 	formatarBytes,
+	formatarNumeroCompacto,
 	formatarPercentual,
+	formatarRps,
 	limitarPercentual,
 	nivelPorPercentual
 } from '../../utils/formatters.util';
 import { GraficoLinhaComponent } from '../grafico-linha/grafico-linha.component';
+import { SeletorNoComponent } from '../seletor-no/seletor-no.component';
 
 @Component({
 	selector: 'app-painel-monitoramento',
 	standalone: true,
-	imports: [GraficoLinhaComponent],
+	imports: [GraficoLinhaComponent, SeletorNoComponent],
 	templateUrl: './painel-monitoramento.component.html',
 	styleUrl: './painel-monitoramento.component.css'
 })
 export class PainelMonitoramentoComponent {
 	private readonly monitoramentoService = inject(MonitoramentoService);
 
+	readonly noSelecionado = this.monitoramentoService.noSelecionado;
 	readonly metricas = this.monitoramentoService.metricas;
 	readonly historico = this.monitoramentoService.historico;
 	readonly carregando = this.monitoramentoService.carregando;
@@ -26,6 +30,22 @@ export class PainelMonitoramentoComponent {
 	readonly rotulosHistorico = computed(() =>
 		this.historico().map((ponto) => ponto.rotulo)
 	);
+
+	readonly seriesRequisicoes = computed<SerieGrafico[]>(() => {
+		const pontos = this.historico();
+		return [
+			{
+				nome: 'Req/s',
+				cor: '#0b5fff',
+				valores: pontos.map((p) => p.requisicoesPorSegundo)
+			},
+			{
+				nome: 'Em andamento',
+				cor: '#00a8e8',
+				valores: pontos.map((p) => p.requisicoesEmAndamento)
+			}
+		];
+	});
 
 	readonly seriesCpu = computed<SerieGrafico[]>(() => {
 		const pontos = this.historico();
@@ -81,6 +101,8 @@ export class PainelMonitoramentoComponent {
 
 	readonly formatarBytes = formatarBytes;
 	readonly formatarPercentual = formatarPercentual;
+	readonly formatarNumeroCompacto = formatarNumeroCompacto;
+	readonly formatarRps = formatarRps;
 	readonly limitarPercentual = limitarPercentual;
 	readonly nivelPorPercentual = nivelPorPercentual;
 

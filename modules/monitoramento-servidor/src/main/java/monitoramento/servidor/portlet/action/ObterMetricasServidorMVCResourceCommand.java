@@ -18,14 +18,17 @@ import javax.portlet.ResourceResponse;
 import javax.servlet.http.HttpServletResponse;
 
 import monitoramento.servidor.constants.MonitoramentoServidorPortletKeys;
-import monitoramento.servidor.dto.ServerMetricsDTO;
-import monitoramento.servidor.service.ServerMetricsCollector;
+import monitoramento.servidor.dto.ClusterMetricsDTO;
+import monitoramento.servidor.dto.ClusterMetricsDTO.NodeSnapshotDTO;
+import monitoramento.servidor.service.ClusterHttpMetricsClient;
 
 import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Reference;
 
 /**
  * ResourceCommand responsável por coletar e devolver em JSON as métricas em
- * tempo real do servidor Liferay/JVM para o painel Angular.
+ * tempo real do servidor (ou de todos os nós do cluster via fan-out HTTP) para
+ * o painel Angular.
  */
 @Component(
 	immediate = true,
@@ -39,14 +42,14 @@ public class ObterMetricasServidorMVCResourceCommand extends BaseMVCResourceComm
 
 	private static final Log _log = LogFactoryUtil.getLog(ObterMetricasServidorMVCResourceCommand.class);
 
-	private final ServerMetricsCollector _collector;
+	@Reference
+	private ClusterHttpMetricsClient _clusterClient;
 
 	public ObterMetricasServidorMVCResourceCommand() {
-		this(new ServerMetricsCollector());
 	}
 
-	protected ObterMetricasServidorMVCResourceCommand(ServerMetricsCollector collector) {
-		_collector = collector;
+	protected ObterMetricasServidorMVCResourceCommand(ClusterHttpMetricsClient clusterClient) {
+		_clusterClient = clusterClient;
 	}
 
 	@Override
@@ -54,18 +57,27 @@ public class ObterMetricasServidorMVCResourceCommand extends BaseMVCResourceComm
 		throws Exception {
 
 		try {
+			ClusterHttpMetricsClient client = _clusterClient != null
+				? _clusterClient
+				: new ClusterHttpMetricsClient();
+
 			String serverInfo = resolveServerInfo(resourceRequest);
-			ServerMetricsDTO metrics = _collector.collect(serverInfo);
+			ClusterMetricsDTO cluster = client.collectClusterMetrics(serverInfo);
 
 			JSONObject responseJSON = JSONFactoryUtil.createJSONObject();
 			responseJSON.put("success", true);
 			responseJSON.put("message", "Métricas do servidor coletadas com sucesso.");
-			responseJSON.put("metricas", metrics.toJSONObject());
+			responseJSON.put("cluster", cluster.toJSONObject());
+
+			JSONObject primaryMetrics = findFirstOnlineMetrics(cluster);
+			if (primaryMetrics != null) {
+				responseJSON.put("metricas", primaryMetrics);
+			}
 
 			writeJsonResponse(resourceResponse, HttpServletResponse.SC_OK, responseJSON);
 		}
 		catch (Exception exception) {
-			_log.error("Erro ao coletar métricas do servidor Liferay.", exception);
+			_log.error("Erro ao coletar métricas do servidor/cluster Liferay.", exception);
 
 			JSONObject errorJSON = JSONFactoryUtil.createJSONObject();
 			errorJSON.put("success", false);
@@ -73,6 +85,15 @@ public class ObterMetricasServidorMVCResourceCommand extends BaseMVCResourceComm
 
 			writeJsonResponse(resourceResponse, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, errorJSON);
 		}
+	}
+
+	private JSONObject findFirstOnlineMetrics(ClusterMetricsDTO cluster) {
+		for (NodeSnapshotDTO node : cluster.getNos()) {
+			if (node.isOnline() && node.getMetricasJson() != null) {
+				return node.getMetricasJson();
+			}
+		}
+		return null;
 	}
 
 	private String resolveServerInfo(ResourceRequest resourceRequest) {
@@ -96,8 +117,9 @@ public class ObterMetricasServidorMVCResourceCommand extends BaseMVCResourceComm
 		throws IOException {
 
 		resourceResponse.setProperty(ResourceResponse.HTTP_STATUS_CODE, String.valueOf(statusCode));
-		resourceResponse.setProperty("Cache-Control", "no-store, no-cache, must-revalidate");
+		resourceResponse.setProperty("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
 		resourceResponse.setProperty("Pragma", "no-cache");
+		resourceResponse.setProperty("Expires", "0");
 		resourceResponse.setContentType(ContentTypes.APPLICATION_JSON);
 		resourceResponse.setCharacterEncoding("UTF-8");
 

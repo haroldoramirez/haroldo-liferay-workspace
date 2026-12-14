@@ -11,24 +11,45 @@
 						<span class="status-dot" aria-hidden="true"></span>
 						{{ statusLabel() }}
 					</span>
+					@if (cluster(); as c) {
+						<span class="cluster-count-pill">
+							{{ c.nosOnline }}/{{ c.totalNos }} nó(s) online
+						</span>
+						<span class="rps-header-pill">
+							{{ formatarRps(c.resumoCluster.requisicoesPorSegundoTotal) }}
+						</span>
+					}
 				</div>
-				@if (metricas(); as m) {
-					<p class="header-subtitulo">
-						<strong>{{ m.ambiente.hostname }}</strong> ·
-						{{ m.ambiente.sistemaOperacional }} ({{ m.ambiente.arquitetura }}) ·
-						Liferay {{ m.ambiente.liferayVersion }} ·
-						Java {{ m.ambiente.javaVersion }}
-					</p>
+				@if (cluster(); as c) {
+					@if (c.modoCluster) {
+						<p class="header-subtitulo">
+							Monitoramento distribuído via HTTP paralelo ·
+							{{ c.nosSaudaveis }} saudável(is), {{ c.nosAtencao }} atenção,
+							{{ c.nosCriticos }} crítico(s), {{ c.nosOffline }} offline
+						</p>
+					} @else if (metricas(); as m) {
+						<p class="header-subtitulo">
+							<strong>{{ m.ambiente.hostname }}</strong> ·
+							{{ m.ambiente.sistemaOperacional }} ({{ m.ambiente.arquitetura }}) ·
+							Liferay {{ m.ambiente.liferayVersion }} ·
+							Java {{ m.ambiente.javaVersion }}
+						</p>
+					}
 				} @else {
 					<p class="header-subtitulo">
-						Telemetria em tempo real de CPU, memória JVM/RAM, threads, GC e armazenamento
+						Telemetria em tempo real de requisições HTTP, CPU, memória JVM/RAM, threads, GC e armazenamento
 					</p>
 				}
 			</div>
 
 			<div class="header-controles">
 				<div class="controle-meta">
-					<span>Última coleta: <strong>{{ ultimaAtualizacao() }}</strong></span>
+					<span>
+						Última coleta: <strong>{{ ultimaAtualizacao() }}</strong>
+						@if (totalColetas() > 0) {
+							<span> (#{{ totalColetas() }})</span>
+						}
+					</span>
 					@if (latenciaMs() !== null) {
 						<span class="latencia-tag">{{ latenciaMs() }} ms</span>
 					}
@@ -83,7 +104,13 @@
 				routerLinkActive="tab-ativa"
 				[routerLinkActiveOptions]="{ exact: true }"
 				class="tab-link">
-				Visão Geral &amp; Métricas
+				Cluster &amp; Requisições
+			</a>
+			<a
+				routerLink="/no"
+				routerLinkActive="tab-ativa"
+				class="tab-link">
+				Painel do Nó
 			</a>
 			<a
 				routerLink="/detalhes"

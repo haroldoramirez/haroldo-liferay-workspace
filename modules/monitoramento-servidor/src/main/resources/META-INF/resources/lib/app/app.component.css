@@ -95,6 +95,31 @@
 	border: 1px solid #d5d7e2;
 }
 
+.cluster-count-pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 4px 10px;
+	border-radius: 999px;
+	font-size: 0.76rem;
+	font-weight: 700;
+	background: #f1f2f5;
+	color: #272833;
+	border: 1px solid #d5d7e2;
+}
+
+.rps-header-pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 4px 10px;
+	border-radius: 999px;
+	font-size: 0.76rem;
+	font-weight: 700;
+	background: #eef3ff;
+	color: #0b5fff;
+	border: 1px solid #bfd4ff;
+	font-variant-numeric: tabular-nums;
+}
+
 .header-controles {
 	display: flex;
 	flex-direction: column;

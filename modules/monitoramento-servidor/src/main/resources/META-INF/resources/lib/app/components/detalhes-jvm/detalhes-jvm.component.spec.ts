@@ -7,7 +7,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { MonitoramentoService } from '../../services/monitoramento.service';
-import { criarMetricasMock } from '../../testing/metricas.mock';
+import { criarClusterMock, criarMetricasMock } from '../../testing/metricas.mock';
 import { PORTLET_CONFIG } from '../../tokens/portlet-config.token';
 import { DetalhesJvmComponent } from './detalhes-jvm.component';
 
@@ -32,7 +32,7 @@ describe('DetalhesJvmComponent', () => {
 		}).compileComponents();
 
 		const service = TestBed.inject(MonitoramentoService);
-		service.metricas.set(criarMetricasMock());
+		service.aplicarClusterSnapshot(criarClusterMock());
 
 		const fixture = TestBed.createComponent(DetalhesJvmComponent);
 		fixture.detectChanges();
@@ -45,7 +45,7 @@ describe('DetalhesJvmComponent', () => {
 		expect(text).toContain('RUNNABLE');
 	});
 
-	it('deve acionar Garbage Collection ao clicar no botão Solicitar GC', async () => {
+	it('deve acionar Garbage Collection no nó selecionado ao clicar no botão Solicitar GC', async () => {
 		await TestBed.configureTestingModule({
 			imports: [DetalhesJvmComponent],
 			providers: [
@@ -66,7 +66,7 @@ describe('DetalhesJvmComponent', () => {
 
 		const service = TestBed.inject(MonitoramentoService);
 		const httpTesting = TestBed.inject(HttpTestingController);
-		service.metricas.set(criarMetricasMock());
+		service.aplicarClusterSnapshot(criarClusterMock());
 
 		const fixture = TestBed.createComponent(DetalhesJvmComponent);
 		fixture.detectChanges();
@@ -78,12 +78,16 @@ describe('DetalhesJvmComponent', () => {
 
 		const req = httpTesting.expectOne('/api/gc');
 		expect(req.request.method).toBe('POST');
+		expect(req.request.body).toEqual({ nodeId: 'no-01' });
 		req.flush({
 			success: true,
+			nodeId: 'no-01',
+			nodeNome: 'Nó 01',
 			message: 'Solicitação de Garbage Collection concluída.',
 			heapAntesBytes: 1200000000,
 			heapDepoisBytes: 900000000,
 			memoriaLiberadaBytes: 300000000,
+			cluster: criarClusterMock(),
 			metricas: criarMetricasMock()
 		});
 
