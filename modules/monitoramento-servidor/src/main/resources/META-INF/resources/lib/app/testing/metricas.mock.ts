@@ -100,10 +100,10 @@ export function criarMetricasMock(overrides?: Partial<ServerMetrics>): ServerMet
 		},
 		requisicoes: {
 			totalRequisicoes: 12450,
-			requisicoesPorSegundo: 18.5,
+			requisicoesPorSegundo: 19,
 			requisicoesUltimoMinuto: 980,
 			emAndamento: 4,
-			picoRequisicoesPorSegundo: 42.0,
+			picoRequisicoesPorSegundo: 42,
 			totalErros: 3,
 			tempoMedioRespostaMs: 38.4,
 			bytesEnviados: 52428800,

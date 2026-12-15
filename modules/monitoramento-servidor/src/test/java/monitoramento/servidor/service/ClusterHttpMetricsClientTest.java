@@ -33,7 +33,7 @@ class ClusterHttpMetricsClientTest {
 	@Test
 	void deveExecutarEmModoNoUnicoQuandoClusterHttpEstiverDesabilitado() {
 		ServerMetricsCollector localCollector = mock(ServerMetricsCollector.class);
-		ServerMetricsDTO local = criarMetricasNo("local-host", ServerMetricsDTO.STATUS_SAUDAVEL, 25.0, 40.0, 12.5, 500L, 120L, 3);
+		ServerMetricsDTO local = criarMetricasNo("local-host", ServerMetricsDTO.STATUS_SAUDAVEL, 25.0, 40.0, 12L, 500L, 120L, 3);
 		when(localCollector.collect(any())).thenReturn(local);
 
 		MonitoramentoServidorConfigurationProvider config = new MonitoramentoServidorConfigurationProvider();
@@ -45,7 +45,7 @@ class ClusterHttpMetricsClientTest {
 		assertFalse(cluster.isModoCluster());
 		assertEquals(1, cluster.getTotalNos());
 		assertEquals(1, cluster.getNosOnline());
-		assertEquals(12.5, cluster.getResumoCluster().getRequisicoesPorSegundoTotal());
+		assertEquals(12L, cluster.getResumoCluster().getRequisicoesPorSegundoTotal());
 		assertEquals(500L, cluster.getResumoCluster().getRequisicoesTotalCluster());
 	}
 
@@ -75,7 +75,7 @@ class ClusterHttpMetricsClientTest {
 				String status = url.contains("10.0.0.18")
 					? ServerMetricsDTO.STATUS_ATENCAO
 					: ServerMetricsDTO.STATUS_SAUDAVEL;
-				ServerMetricsDTO dto = criarMetricasNo(url, status, 30.0, 50.0, 10.0, 1000L, 600L, 2);
+				ServerMetricsDTO dto = criarMetricasNo(url, status, 30.0, 50.0, 10L, 1000L, 600L, 2);
 
 				JSONObject payload = JSONFactoryUtil.createJSONObject();
 				payload.put("success", true);
@@ -94,7 +94,7 @@ class ClusterHttpMetricsClientTest {
 		assertEquals(1, cluster.getNosAtencao());
 		assertEquals(ServerMetricsDTO.STATUS_CRITICO, cluster.getStatusGeral());
 
-		assertEquals(80.0, cluster.getResumoCluster().getRequisicoesPorSegundoTotal());
+		assertEquals(80L, cluster.getResumoCluster().getRequisicoesPorSegundoTotal());
 		assertEquals(8000L, cluster.getResumoCluster().getRequisicoesTotalCluster());
 		assertEquals(4800L, cluster.getResumoCluster().getRequisicoesUltimoMinutoTotal());
 		assertEquals(16, cluster.getResumoCluster().getRequisicoesEmAndamentoTotal());
@@ -112,7 +112,7 @@ class ClusterHttpMetricsClientTest {
 		ClusterHttpMetricsClient client = new ClusterHttpMetricsClient(mock(ServerMetricsCollector.class), config) {
 			@Override
 			protected HttpResponseResult executeHttpPost(String url, String token, int timeoutMs) {
-				assertEquals("http://10.0.0.12:8080/o/monitoramento-servidor/internal/gc", url);
+				assertEquals("http://10.0.0.12:8080/o/monitoramento-servidor-node/gc", url);
 				assertEquals("secret", token);
 
 				JSONObject body = JSONFactoryUtil.createJSONObject();
@@ -154,7 +154,7 @@ class ClusterHttpMetricsClientTest {
 
 	private ServerMetricsDTO criarMetricasNo(
 		String hostname, String status, double cpu, double heapPct,
-		double rps, long totalReq, long reqMin, int emAndamento) {
+		long rps, long totalReq, long reqMin, int emAndamento) {
 
 		ServerMetricsDTO dto = new ServerMetricsDTO();
 		dto.setStatusGeral(status);

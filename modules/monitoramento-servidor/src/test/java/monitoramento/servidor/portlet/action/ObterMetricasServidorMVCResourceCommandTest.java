@@ -90,7 +90,7 @@ class ObterMetricasServidorMVCResourceCommandTest {
 		ServerMetricsDTO snapshot = new ServerMetricsDTO();
 		snapshot.setStatusGeral(ServerMetricsDTO.STATUS_SAUDAVEL);
 		snapshot.getAmbiente().setHostname("node-prod-01");
-		snapshot.getRequisicoes().setRequisicoesPorSegundo(24.5);
+		snapshot.getRequisicoes().setRequisicoesPorSegundo(25L);
 
 		NodeSnapshotDTO node = new NodeSnapshotDTO();
 		node.setId("no-01");
@@ -123,8 +123,8 @@ class ObterMetricasServidorMVCResourceCommandTest {
 			"node-prod-01",
 			json.getJSONObject("metricas").getJSONObject("ambiente").getString("hostname"));
 		assertEquals(
-			24.5,
-			json.getJSONObject("metricas").getJSONObject("requisicoes").getDouble("requisicoesPorSegundo"));
+			25L,
+			json.getJSONObject("metricas").getJSONObject("requisicoes").getLong("requisicoesPorSegundo"));
 	}
 
 	@Test

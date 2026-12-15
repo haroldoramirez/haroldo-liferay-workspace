@@ -27,15 +27,16 @@ import org.osgi.service.component.annotations.Reference;
 
 /**
  * Endpoint HTTP interno (OSGi HTTP Whiteboard) exposto em cada nó Liferay sob
- * /o/monitoramento-servidor/internal/metrics (GET) e
- * /o/monitoramento-servidor/internal/gc (POST), protegido pelo cabeçalho
- * X-Monitoramento-Token configurado no System Settings.
+ * /o/monitoramento-servidor-node/metrics (GET) e
+ * /o/monitoramento-servidor-node/gc (POST), em prefixo separado do
+ * Web-ContextPath do portlet para evitar colisão com o WAB.
  */
 @Component(
 	immediate = true,
 	property = {
-		"osgi.http.whiteboard.servlet.name=monitoramento.servidor.internal.servlet",
-		"osgi.http.whiteboard.servlet.pattern=/monitoramento-servidor/internal/*"
+		"osgi.http.whiteboard.context.path=/",
+		"osgi.http.whiteboard.servlet.name=monitoramento.servidor.node.servlet",
+		"osgi.http.whiteboard.servlet.pattern=/monitoramento-servidor-node/*"
 	},
 	service = Servlet.class
 )
@@ -70,7 +71,14 @@ public class MonitoramentoNodeServlet extends HttpServlet {
 		}
 
 		String pathInfo = request.getPathInfo();
-		if (pathInfo != null && !pathInfo.equals("/") && !pathInfo.equals("/metrics")) {
+		String requestUri = request.getRequestURI();
+		boolean isMetricsPath =
+			pathInfo == null ||
+			pathInfo.equals("/") ||
+			pathInfo.equals("/metrics") ||
+			(requestUri != null && requestUri.endsWith("/metrics"));
+
+		if (!isMetricsPath) {
 			writeError(response, HttpServletResponse.SC_NOT_FOUND, "Endpoint interno não encontrado.");
 			return;
 		}
@@ -103,7 +111,12 @@ public class MonitoramentoNodeServlet extends HttpServlet {
 		}
 
 		String pathInfo = request.getPathInfo();
-		if (!"/gc".equals(pathInfo)) {
+		String requestUri = request.getRequestURI();
+		boolean isGcPath =
+			"/gc".equals(pathInfo) ||
+			(requestUri != null && requestUri.endsWith("/gc"));
+
+		if (!isGcPath) {
 			writeError(response, HttpServletResponse.SC_NOT_FOUND, "Endpoint interno não encontrado.");
 			return;
 		}

@@ -414,14 +414,14 @@ public class ServerMetricsCollector {
 
 		TomcatRequestRateTracker.RateSnapshot tomcatRate = tomcatDisponivel
 			? _tomcatRateTracker.recordAndCompute(nowMs, tomcatRequests, tomcatProcessingTimeMs)
-			: new TomcatRequestRateTracker.RateSnapshot(0.0, 0L, 0.0, 0.0);
+			: new TomcatRequestRateTracker.RateSnapshot(0L, 0L, 0L, 0.0);
 
 		long totalRequisicoes = Math.max(filterSnapshot.getTotalRequisicoes(), tomcatRequests);
 		long totalErros = Math.max(filterSnapshot.getTotalErros(), tomcatErrors);
-		double rps = Math.max(filterSnapshot.getRequisicoesPorSegundo(), tomcatRate.getRequisicoesPorSegundo());
+		long rps = Math.max(filterSnapshot.getRequisicoesPorSegundo(), tomcatRate.getRequisicoesPorSegundo());
 		long reqUltimoMinuto = Math.max(
 			filterSnapshot.getRequisicoesUltimoMinuto(), tomcatRate.getRequisicoesUltimoMinuto());
-		double picoRps = Math.max(
+		long picoRps = Math.max(
 			filterSnapshot.getPicoRequisicoesPorSegundo(), tomcatRate.getPicoRequisicoesPorSegundo());
 		int emAndamento = Math.max(filterSnapshot.getEmAndamento(), tomcatThreadsBusy);
 

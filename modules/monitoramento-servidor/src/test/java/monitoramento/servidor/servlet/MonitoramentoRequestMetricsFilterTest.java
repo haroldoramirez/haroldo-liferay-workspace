@@ -54,7 +54,7 @@ class MonitoramentoRequestMetricsFilterTest {
 		HttpServletResponse res = mock(HttpServletResponse.class);
 		FilterChain chain = mock(FilterChain.class);
 
-		when(reqInternal.getRequestURI()).thenReturn("/o/monitoramento-servidor/internal/metrics");
+		when(reqInternal.getRequestURI()).thenReturn("/o/monitoramento-servidor-node/metrics");
 		when(reqPolling.getRequestURI()).thenReturn("/web/guest/monitoramento");
 		when(reqPolling.getQueryString()).thenReturn("p_p_resource_id=%2Fmetricas%2Fstatus");
 

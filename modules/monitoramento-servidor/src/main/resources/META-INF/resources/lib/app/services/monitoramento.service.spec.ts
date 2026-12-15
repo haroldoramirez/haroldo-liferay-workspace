@@ -71,7 +71,7 @@ describe('MonitoramentoService', () => {
 		expect(service.metricas()?.ambiente.hostname).toBe('srv-liferay-01');
 		expect(service.historicoCluster().length).toBe(1);
 		expect(service.historico().length).toBe(1);
-		expect(service.historico()[0].requisicoesPorSegundo).toBe(18.5);
+		expect(service.historico()[0].requisicoesPorSegundo).toBe(19);
 		expect(service.erro()).toBeNull();
 	});
 

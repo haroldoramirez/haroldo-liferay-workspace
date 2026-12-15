@@ -23,7 +23,7 @@ public class RequestMetricsTracker {
 
 	private final AtomicReferenceArray<Bucket> _buckets = new AtomicReferenceArray<>(WINDOW_SECONDS);
 
-	private volatile double _picoRequisicoesPorSegundo = 0.0;
+	private volatile long _picoRequisicoesPorSegundo = 0L;
 
 	public static RequestMetricsTracker getInstance() {
 		return _INSTANCE;
@@ -60,7 +60,7 @@ public class RequestMetricsTracker {
 
 		bucket.count.increment();
 
-		double rpsAtual = computeRpsWindow(epochSecond, RECENT_RPS_SECONDS);
+		long rpsAtual = computeRpsWindow(epochSecond, RECENT_RPS_SECONDS);
 		if (rpsAtual > _picoRequisicoesPorSegundo) {
 			_picoRequisicoesPorSegundo = rpsAtual;
 		}
@@ -74,7 +74,7 @@ public class RequestMetricsTracker {
 		long currentEpochSecond = nowEpochMs / 1000L;
 
 		long lastMinute = sumWindow(currentEpochSecond, WINDOW_SECONDS);
-		double rps = computeRpsWindow(currentEpochSecond, RECENT_RPS_SECONDS);
+		long rps = computeRpsWindow(currentEpochSecond, RECENT_RPS_SECONDS);
 		if (rps > _picoRequisicoesPorSegundo) {
 			_picoRequisicoesPorSegundo = rps;
 		}
@@ -89,7 +89,7 @@ public class RequestMetricsTracker {
 			rps,
 			lastMinute,
 			Math.max(0, _emAndamento.get()),
-			round2(_picoRequisicoesPorSegundo),
+			_picoRequisicoesPorSegundo,
 			totalErrors,
 			avgMs);
 	}
@@ -99,15 +99,18 @@ public class RequestMetricsTracker {
 		_totalErros.reset();
 		_tempoTotalRespostaMs.reset();
 		_emAndamento.set(0);
-		_picoRequisicoesPorSegundo = 0.0;
+		_picoRequisicoesPorSegundo = 0L;
 		for (int i = 0; i < WINDOW_SECONDS; i++) {
 			_buckets.set(i, null);
 		}
 	}
 
-	private double computeRpsWindow(long currentEpochSecond, int seconds) {
+	private long computeRpsWindow(long currentEpochSecond, int seconds) {
 		long count = sumWindow(currentEpochSecond, seconds);
-		return round2((double) count / (double) seconds);
+		if (count <= 0L) {
+			return 0L;
+		}
+		return Math.max(1L, Math.round((double) count / (double) seconds));
 	}
 
 	private long sumWindow(long currentEpochSecond, int seconds) {
@@ -140,19 +143,19 @@ public class RequestMetricsTracker {
 	public static final class Snapshot {
 
 		private final long totalRequisicoes;
-		private final double requisicoesPorSegundo;
+		private final long requisicoesPorSegundo;
 		private final long requisicoesUltimoMinuto;
 		private final int emAndamento;
-		private final double picoRequisicoesPorSegundo;
+		private final long picoRequisicoesPorSegundo;
 		private final long totalErros;
 		private final double tempoMedioRespostaMs;
 
 		public Snapshot(
 			long totalRequisicoes,
-			double requisicoesPorSegundo,
+			long requisicoesPorSegundo,
 			long requisicoesUltimoMinuto,
 			int emAndamento,
-			double picoRequisicoesPorSegundo,
+			long picoRequisicoesPorSegundo,
 			long totalErros,
 			double tempoMedioRespostaMs) {
 
@@ -169,7 +172,7 @@ public class RequestMetricsTracker {
 			return totalRequisicoes;
 		}
 
-		public double getRequisicoesPorSegundo() {
+		public long getRequisicoesPorSegundo() {
 			return requisicoesPorSegundo;
 		}
 
@@ -181,7 +184,7 @@ public class RequestMetricsTracker {
 			return emAndamento;
 		}
 
-		public double getPicoRequisicoesPorSegundo() {
+		public long getPicoRequisicoesPorSegundo() {
 			return picoRequisicoesPorSegundo;
 		}
 

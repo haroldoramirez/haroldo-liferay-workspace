@@ -161,7 +161,7 @@ public class ClusterMetricsDTO {
 		private int threadsAtivasTotal;
 		private int deadlocksTotal;
 		private long requisicoesTotalCluster;
-		private double requisicoesPorSegundoTotal;
+		private long requisicoesPorSegundoTotal;
 		private long requisicoesUltimoMinutoTotal;
 		private int requisicoesEmAndamentoTotal;
 		private long errosHttpTotal;
@@ -255,12 +255,12 @@ public class ClusterMetricsDTO {
 			this.requisicoesTotalCluster = requisicoesTotalCluster;
 		}
 
-		public double getRequisicoesPorSegundoTotal() {
+		public long getRequisicoesPorSegundoTotal() {
 			return requisicoesPorSegundoTotal;
 		}
 
-		public void setRequisicoesPorSegundoTotal(double requisicoesPorSegundoTotal) {
-			this.requisicoesPorSegundoTotal = requisicoesPorSegundoTotal;
+		public void setRequisicoesPorSegundoTotal(long requisicoesPorSegundoTotal) {
+			this.requisicoesPorSegundoTotal = Math.max(0L, requisicoesPorSegundoTotal);
 		}
 
 		public long getRequisicoesUltimoMinutoTotal() {

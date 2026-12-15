@@ -895,10 +895,10 @@ public class ServerMetricsDTO {
 	public static class RequisicoesDTO {
 
 		private long totalRequisicoes;
-		private double requisicoesPorSegundo;
+		private long requisicoesPorSegundo;
 		private long requisicoesUltimoMinuto;
 		private int emAndamento;
-		private double picoRequisicoesPorSegundo;
+		private long picoRequisicoesPorSegundo;
 		private long totalErros;
 		private double tempoMedioRespostaMs;
 		private long bytesEnviados;
@@ -913,12 +913,12 @@ public class ServerMetricsDTO {
 			this.totalRequisicoes = Math.max(0L, totalRequisicoes);
 		}
 
-		public double getRequisicoesPorSegundo() {
+		public long getRequisicoesPorSegundo() {
 			return requisicoesPorSegundo;
 		}
 
-		public void setRequisicoesPorSegundo(double requisicoesPorSegundo) {
-			this.requisicoesPorSegundo = Math.max(0.0, requisicoesPorSegundo);
+		public void setRequisicoesPorSegundo(long requisicoesPorSegundo) {
+			this.requisicoesPorSegundo = Math.max(0L, requisicoesPorSegundo);
 		}
 
 		public long getRequisicoesUltimoMinuto() {
@@ -937,12 +937,12 @@ public class ServerMetricsDTO {
 			this.emAndamento = Math.max(0, emAndamento);
 		}
 
-		public double getPicoRequisicoesPorSegundo() {
+		public long getPicoRequisicoesPorSegundo() {
 			return picoRequisicoesPorSegundo;
 		}
 
-		public void setPicoRequisicoesPorSegundo(double picoRequisicoesPorSegundo) {
-			this.picoRequisicoesPorSegundo = Math.max(0.0, picoRequisicoesPorSegundo);
+		public void setPicoRequisicoesPorSegundo(long picoRequisicoesPorSegundo) {
+			this.picoRequisicoesPorSegundo = Math.max(0L, picoRequisicoesPorSegundo);
 		}
 
 		public long getTotalErros() {

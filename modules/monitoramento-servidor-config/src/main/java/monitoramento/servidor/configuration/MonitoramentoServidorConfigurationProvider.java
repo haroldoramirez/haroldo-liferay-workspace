@@ -187,11 +187,11 @@ public class MonitoramentoServidorConfigurationProvider {
 		}
 
 		public String getMetricsEndpointUrl() {
-			return baseUrl + "/o/monitoramento-servidor/internal/metrics";
+			return baseUrl + "/o/monitoramento-servidor-node/metrics";
 		}
 
 		public String getGcEndpointUrl() {
-			return baseUrl + "/o/monitoramento-servidor/internal/gc";
+			return baseUrl + "/o/monitoramento-servidor-node/gc";
 		}
 
 	}

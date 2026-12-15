@@ -330,7 +330,7 @@ public class ClusterHttpMetricsClient {
 		int deadlocksTotal = 0;
 
 		long reqTotal = 0L;
-		double reqRpsTotal = 0.0;
+		long reqRpsTotal = 0L;
 		long reqMinTotal = 0L;
 		int reqInFlightTotal = 0;
 		long reqErrorsTotal = 0L;
@@ -402,7 +402,7 @@ public class ClusterHttpMetricsClient {
 			JSONObject req = m.getJSONObject("requisicoes");
 			if (req != null) {
 				reqTotal += Math.max(0L, req.getLong("totalRequisicoes"));
-				reqRpsTotal += Math.max(0.0, req.getDouble("requisicoesPorSegundo"));
+				reqRpsTotal += Math.max(0L, req.getLong("requisicoesPorSegundo"));
 				reqMinTotal += Math.max(0L, req.getLong("requisicoesUltimoMinuto"));
 				reqInFlightTotal += Math.max(0, req.getInt("emAndamento"));
 				reqErrorsTotal += Math.max(0L, req.getLong("totalErros"));
@@ -442,7 +442,7 @@ public class ClusterHttpMetricsClient {
 		resumo.setThreadsAtivasTotal(threadsTotal);
 		resumo.setDeadlocksTotal(deadlocksTotal);
 		resumo.setRequisicoesTotalCluster(reqTotal);
-		resumo.setRequisicoesPorSegundoTotal(round2(reqRpsTotal));
+		resumo.setRequisicoesPorSegundoTotal(reqRpsTotal);
 		resumo.setRequisicoesUltimoMinutoTotal(reqMinTotal);
 		resumo.setRequisicoesEmAndamentoTotal(reqInFlightTotal);
 		resumo.setErrosHttpTotal(reqErrorsTotal);

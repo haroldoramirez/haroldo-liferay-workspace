@@ -97,8 +97,9 @@ export function formatarNumeroCompacto(valor: number | null | undefined): string
 }
 
 export function formatarRps(valor: number | null | undefined): string {
-	if (valor === null || valor === undefined || !Number.isFinite(valor) || valor < 0) {
-		return '0.0 req/s';
+	if (valor === null || valor === undefined || !Number.isFinite(valor) || valor <= 0) {
+		return '0 req/s';
 	}
-	return `${valor.toFixed(1)} req/s`;
+	const inteiro = Math.max(1, Math.round(valor));
+	return `${inteiro.toLocaleString('pt-BR')} req/s`;
 }

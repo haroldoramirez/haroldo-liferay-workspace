@@ -8,8 +8,8 @@ Módulo híbrido para **Liferay 7.4 CE**, replicado da arquitetura do `angular-l
 
 ### 1. Monitoramento Multi-Nó via Fan-out HTTP Paralelo (ex.: 9 nós)
 * **Endpoint interno por nó (`MonitoramentoNodeServlet`):** exposto automaticamente via OSGi HTTP Whiteboard em cada instância Liferay:
-  * `GET /o/monitoramento-servidor/internal/metrics`: devolve o snapshot completo do nó local em JSON.
-  * `POST /o/monitoramento-servidor/internal/gc`: executa Garbage Collection na JVM daquele nó e devolve o comparativo de Heap antes/depois.
+  * `GET /o/monitoramento-servidor-node/metrics`: devolve o snapshot completo do nó local em JSON.
+  * `POST /o/monitoramento-servidor-node/gc`: executa Garbage Collection na JVM daquele nó e devolve o comparativo de Heap antes/depois.
   * **Segurança:** autenticado por token compartilhado no cabeçalho `X-Monitoramento-Token` (comparação em tempo constante via `MessageDigest.isEqual`). Sem token configurado, apenas chamadas `loopback` são permitidas (`403` para origens externas).
 * **Fan-out paralelo (`ClusterHttpMetricsClient`):** consulta todos os nós cadastrados simultaneamente (`CompletableFuture` + `java.net.http.HttpClient` com timeout configurável), mede a latência individual de cada nó e marca automaticamente como **`OFFLINE`** qualquer nó que falhe ou exceda o timeout sem travar a resposta dos demais.
 * **GC direcionado por nó:** permite solicitar Garbage Collection na JVM de qualquer nó específico do cluster diretamente pela interface.
@@ -20,7 +20,7 @@ Módulo híbrido para **Liferay 7.4 CE**, replicado da arquitetura do `angular-l
   * Volume no **último minuto (req/min)** e **total acumulado**.
   * Requisições **em andamento agora** (in-flight).
   * **Erros HTTP (4xx/5xx)** e **tempo médio de resposta (ms)**.
-  * Ignora automaticamente as chamadas internas do próprio painel (`/monitoramento-servidor/internal/` e `/metricas/status`) para não inflar o tráfego real.
+  * Ignora automaticamente as chamadas internas do próprio painel (`/monitoramento-servidor-node/` e `/metricas/status`) para não inflar o tráfego real.
 * **Integração Tomcat JMX (`Catalina:type=GlobalRequestProcessor,name=*`):** complementa os totais acumulados do conector HTTP/AJP do Tomcat e o tráfego de rede (**bytes recebidos / enviados**).
 * **Visão Consolidada do Cluster:** soma `req/s`, `req/min`, total de requisições, requisições em andamento e erros HTTP de todos os nós online.
 

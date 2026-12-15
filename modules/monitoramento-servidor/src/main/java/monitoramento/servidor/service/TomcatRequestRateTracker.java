@@ -17,8 +17,8 @@ public class TomcatRequestRateTracker {
 	private static final TomcatRequestRateTracker _INSTANCE = new TomcatRequestRateTracker();
 
 	private final Deque<Sample> _samples = new ArrayDeque<>();
-	private double _peakRps = 0.0;
-	private double _lastComputedRps = 0.0;
+	private long _peakRps = 0L;
+	private long _lastComputedRps = 0L;
 	private double _lastComputedAvgMs = 0.0;
 
 	public static TomcatRequestRateTracker getInstance() {
@@ -34,7 +34,7 @@ public class TomcatRequestRateTracker {
 		Sample current = new Sample(nowEpochMs, Math.max(0L, totalRequests), Math.max(0L, totalProcessingTimeMs));
 
 		Sample previous = _samples.peekLast();
-		double rps = _lastComputedRps;
+		long rps = _lastComputedRps;
 		double avgMs = _lastComputedAvgMs;
 
 		if (previous != null) {
@@ -43,7 +43,9 @@ public class TomcatRequestRateTracker {
 				long deltaReq = Math.max(0L, current.totalRequests - previous.totalRequests);
 				long deltaProc = Math.max(0L, current.totalProcessingTimeMs - previous.totalProcessingTimeMs);
 
-				rps = round2((deltaReq * 1000.0) / (double) elapsedMs);
+				rps = deltaReq <= 0L
+					? 0L
+					: Math.max(1L, Math.round((deltaReq * 1000.0) / (double) elapsedMs));
 				if (deltaReq > 0L) {
 					avgMs = round2((double) deltaProc / (double) deltaReq);
 				}
@@ -57,7 +59,7 @@ public class TomcatRequestRateTracker {
 			}
 		}
 		else {
-			rps = 0.0;
+			rps = 0L;
 			avgMs = totalRequests > 0L
 				? round2((double) totalProcessingTimeMs / (double) totalRequests)
 				: 0.0;
@@ -87,13 +89,13 @@ public class TomcatRequestRateTracker {
 			_peakRps = rps;
 		}
 
-		return new RateSnapshot(rps, lastMinute, round2(_peakRps), avgMs);
+		return new RateSnapshot(rps, lastMinute, _peakRps, avgMs);
 	}
 
 	public synchronized void reset() {
 		_samples.clear();
-		_peakRps = 0.0;
-		_lastComputedRps = 0.0;
+		_peakRps = 0L;
+		_lastComputedRps = 0L;
 		_lastComputedAvgMs = 0.0;
 	}
 
@@ -117,15 +119,15 @@ public class TomcatRequestRateTracker {
 
 	public static final class RateSnapshot {
 
-		private final double requisicoesPorSegundo;
+		private final long requisicoesPorSegundo;
 		private final long requisicoesUltimoMinuto;
-		private final double picoRequisicoesPorSegundo;
+		private final long picoRequisicoesPorSegundo;
 		private final double tempoMedioRespostaMs;
 
 		public RateSnapshot(
-			double requisicoesPorSegundo,
+			long requisicoesPorSegundo,
 			long requisicoesUltimoMinuto,
-			double picoRequisicoesPorSegundo,
+			long picoRequisicoesPorSegundo,
 			double tempoMedioRespostaMs) {
 
 			this.requisicoesPorSegundo = requisicoesPorSegundo;
@@ -134,7 +136,7 @@ public class TomcatRequestRateTracker {
 			this.tempoMedioRespostaMs = tempoMedioRespostaMs;
 		}
 
-		public double getRequisicoesPorSegundo() {
+		public long getRequisicoesPorSegundo() {
 			return requisicoesPorSegundo;
 		}
 
@@ -142,7 +144,7 @@ public class TomcatRequestRateTracker {
 			return requisicoesUltimoMinuto;
 		}
 
-		public double getPicoRequisicoesPorSegundo() {
+		public long getPicoRequisicoesPorSegundo() {
 			return picoRequisicoesPorSegundo;
 		}
 

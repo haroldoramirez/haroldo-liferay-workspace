@@ -45,11 +45,14 @@ describe('formatters.util', () => {
 		expect(formatarHorario('2026-12-14T15:30:45Z')).toMatch(/^\d{2}:\d{2}:\d{2}$/);
 	});
 
-	it('deve formatar contadores compactos e taxa de requisições (req/s)', () => {
+	it('deve formatar contadores compactos e taxa de requisições inteira (req/s)', () => {
 		expect(formatarNumeroCompacto(450)).toBe('450');
 		expect(formatarNumeroCompacto(15400)).toBe('15.4k');
 		expect(formatarNumeroCompacto(2500000)).toBe('2.50M');
-		expect(formatarRps(18.56)).toBe('18.6 req/s');
-		expect(formatarRps(-1)).toBe('0.0 req/s');
+		expect(formatarRps(0)).toBe('0 req/s');
+		expect(formatarRps(0.6)).toBe('1 req/s');
+		expect(formatarRps(18.6)).toBe('19 req/s');
+		expect(formatarRps(1000)).toBe('1.000 req/s');
+		expect(formatarRps(-1)).toBe('0 req/s');
 	});
 });

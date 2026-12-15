@@ -22,7 +22,7 @@ describe('PainelMonitoramentoComponent', () => {
 		const text = fixture.nativeElement.textContent;
 		expect(fixture.nativeElement.querySelector('.saude-ok-bar')).not.toBeNull();
 		expect(text).toContain('Requisições HTTP Recebidas');
-		expect(text).toContain('18.5 req/s');
+		expect(text).toContain('19 req/s');
 		expect(text).toContain('4 em andamento agora');
 		expect(text).toContain('32.5%');
 		expect(text).toContain('8 núcleos');

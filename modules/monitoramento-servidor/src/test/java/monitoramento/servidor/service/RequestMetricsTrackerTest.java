@@ -27,9 +27,9 @@ class RequestMetricsTrackerTest {
 		assertEquals(1L, snap.getTotalErros());
 		assertEquals(1, snap.getEmAndamento());
 		assertEquals(6L, snap.getRequisicoesUltimoMinuto());
-		assertEquals(0.6, snap.getRequisicoesPorSegundo());
+		assertEquals(1L, snap.getRequisicoesPorSegundo());
 		assertEquals(50.0, snap.getTempoMedioRespostaMs());
-		assertTrue(snap.getPicoRequisicoesPorSegundo() >= 0.6);
+		assertTrue(snap.getPicoRequisicoesPorSegundo() >= 1L);
 	}
 
 	@Test
@@ -45,7 +45,7 @@ class RequestMetricsTrackerTest {
 
 		assertEquals(1L, depoisDeDoisMinutos.getTotalRequisicoes());
 		assertEquals(0L, depoisDeDoisMinutos.getRequisicoesUltimoMinuto());
-		assertEquals(0.0, depoisDeDoisMinutos.getRequisicoesPorSegundo());
+		assertEquals(0L, depoisDeDoisMinutos.getRequisicoesPorSegundo());
 	}
 
 }

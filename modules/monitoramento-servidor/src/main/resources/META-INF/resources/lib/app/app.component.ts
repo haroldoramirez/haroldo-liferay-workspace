@@ -1,7 +1,6 @@
 import { Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { UsuarioAutenticadoComponent } from './components/usuario-autenticado/usuario-autenticado.component';
 import { MonitoramentoService } from './services/monitoramento.service';
 import { PORTLET_CONFIG } from './tokens/portlet-config.token';
 import { formatarRps } from './utils/formatters.util';
@@ -9,12 +8,7 @@ import { formatarRps } from './utils/formatters.util';
 @Component({
 	selector: 'app-monitoramento-servidor',
 	standalone: true,
-	imports: [
-		RouterOutlet,
-		RouterLink,
-		RouterLinkActive,
-		UsuarioAutenticadoComponent
-	],
+	imports: [RouterOutlet, RouterLink, RouterLinkActive],
 	templateUrl: './app.component.html',
 	styleUrl: './app.component.css'
 })

@@ -12,7 +12,7 @@
 					<span class="legenda-cor" [style.background]="serie.cor"></span>
 					<span class="legenda-nome">{{ serie.nome }}</span>
 					<strong class="legenda-valor">
-						{{ serie.ultimoValor.toFixed(1) }}{{ unidade() }}
+						{{ formatarValorLegenda(serie.ultimoValor) }}
 					</strong>
 				</span>
 			}

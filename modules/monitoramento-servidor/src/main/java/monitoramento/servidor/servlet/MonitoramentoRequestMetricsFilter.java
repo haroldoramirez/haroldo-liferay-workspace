@@ -91,7 +91,10 @@ public class MonitoramentoRequestMetricsFilter implements Filter {
 
 	protected boolean shouldIgnore(HttpServletRequest request) {
 		String uri = request.getRequestURI();
-		if (uri != null && uri.contains("/monitoramento-servidor/internal/")) {
+		if (uri != null &&
+			(uri.contains("/monitoramento-servidor-node/") ||
+				uri.contains("/monitoramento-servidor/internal/"))) {
+
 			return true;
 		}
 

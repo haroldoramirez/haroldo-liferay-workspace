@@ -60,10 +60,10 @@ class MonitoramentoServidorConfigurationProviderTest {
 		assertEquals("no-01", nos.get(0).getId());
 		assertEquals("Liferay-01", nos.get(0).getNome());
 		assertEquals(
-			"http://10.0.0.11:8080/o/monitoramento-servidor/internal/metrics",
+			"http://10.0.0.11:8080/o/monitoramento-servidor-node/metrics",
 			nos.get(0).getMetricsEndpointUrl());
 		assertEquals(
-			"http://10.0.0.11:8080/o/monitoramento-servidor/internal/gc",
+			"http://10.0.0.11:8080/o/monitoramento-servidor-node/gc",
 			nos.get(0).getGcEndpointUrl());
 
 		assertEquals("no-02", nos.get(1).getId());

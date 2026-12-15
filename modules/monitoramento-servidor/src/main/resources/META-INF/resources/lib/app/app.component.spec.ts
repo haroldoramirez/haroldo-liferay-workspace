@@ -63,11 +63,11 @@ describe('AppComponent', () => {
 		});
 		fixture.detectChanges();
 
-		expect(fixture.nativeElement.textContent).toContain('Monitoramento do Servidor Liferay');
+		expect(fixture.nativeElement.textContent).toContain('POC Angular Monitoramento Liferay');
 		expect(fixture.nativeElement.textContent).toContain('Saudável');
 		expect(fixture.nativeElement.textContent).toContain('1/1 nó(s) online');
-		expect(fixture.nativeElement.textContent).toContain('18.5 req/s');
-		expect(fixture.nativeElement.textContent).toContain('(#1)');
+		expect(fixture.nativeElement.textContent).toContain('19 req/s');
+		expect(fixture.componentInstance.totalColetas()).toBe(1);
 
 		// Avança 5s -> Coleta #2 (simula erro transitório sob carga)
 		vi.advanceTimersByTime(5000);
@@ -92,10 +92,10 @@ describe('AppComponent', () => {
 			cluster: criarClusterMock({
 				requisicoes: {
 					totalRequisicoes: 13500,
-					requisicoesPorSegundo: 65.0,
+					requisicoesPorSegundo: 65,
 					requisicoesUltimoMinuto: 2100,
 					emAndamento: 12,
-					picoRequisicoesPorSegundo: 65.0,
+					picoRequisicoesPorSegundo: 65,
 					totalErros: 3,
 					tempoMedioRespostaMs: 41.2,
 					bytesEnviados: 60000000,
@@ -106,8 +106,8 @@ describe('AppComponent', () => {
 		});
 		fixture.detectChanges();
 
-		expect(fixture.nativeElement.textContent).toContain('65.0 req/s');
-		expect(fixture.nativeElement.textContent).toContain('(#2)');
+		expect(fixture.nativeElement.textContent).toContain('65 req/s');
+		expect(fixture.componentInstance.totalColetas()).toBe(2);
 
 		fixture.componentInstance.alternarAutoRefresh();
 		fixture.detectChanges();

@@ -1,8 +1,16 @@
 @if (cluster(); as c) {
+
 	@if (!c.modoCluster) {
 		<section class="dica-cluster-bar" role="note">
 			<div class="dica-cluster-texto">
 				<strong>Modo servidor único ativo:</strong> para monitorar todos os seus 9 nós Liferay em paralelo via HTTP, configure as URLs internas e o token compartilhado em
+				<em>Painel de Controle → Configurações do Sistema → Plataforma → Monitoramento do Servidor (Cluster HTTP)</em>.
+			</div>
+		</section>
+	} @else {
+		<section class="dica-cluster-bar" role="note">
+			<div class="dica-cluster-texto">
+				Para adicionar mais nós Liferay em paralelo via HTTP, configure as URLs internas e o token compartilhado em
 				<em>Painel de Controle → Configurações do Sistema → Plataforma → Monitoramento do Servidor (Cluster HTTP)</em>.
 			</div>
 		</section>
@@ -99,7 +107,8 @@
 			[rotulos]="rotulosHistorico()"
 			unidade=" req/s"
 			[valorMaximo]="20"
-			[autoEscala]="true">
+			[autoEscala]="true"
+			[inteiros]="true">
 		</app-grafico-linha>
 
 		<app-grafico-linha

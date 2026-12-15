@@ -81,7 +81,7 @@ describe('VisaoClusterComponent', () => {
 
 		const text = fixture.nativeElement.textContent;
 		expect(text).toContain('8 / 9 Online');
-		expect(text).toContain('148.0 req/s');
+		expect(text).toContain('148 req/s');
 		expect(text).toContain('32 em andamento');
 		expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(9);
 

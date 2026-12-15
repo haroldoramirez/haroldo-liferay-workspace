@@ -25,6 +25,14 @@ export class GraficoLinhaComponent {
 	readonly unidade = input<string>('%');
 	readonly valorMaximo = input<number>(100);
 	readonly autoEscala = input<boolean>(false);
+	readonly inteiros = input<boolean>(false);
+
+	formatarValorLegenda(valor: number): string {
+		if (this.inteiros()) {
+			return `${Math.round(valor).toLocaleString('pt-BR')}${this.unidade()}`;
+		}
+		return `${valor.toFixed(1)}${this.unidade()}`;
+	}
 
 	readonly largura = 520;
 	readonly altura = 180;
