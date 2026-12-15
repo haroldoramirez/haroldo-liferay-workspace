@@ -37,8 +37,8 @@ public class MonitoramentoSecurityValidator {
 	public static final String EXPECTED_CLUSTER_CLIENT = "Liferay-Monitoramento-Fanout";
 
 	public static final String SESSION_ATTR_TOKENS = "MONITORAMENTO_SERVIDOR_PAGE_TOKENS";
-	public static final long TOKEN_TTL_MS = 2L * 60L * 60L * 1000L;
-	public static final int MAX_TOKENS_PER_SESSION = 8;
+	public static final long TOKEN_TTL_MS = 30L * 60L * 1000L;
+	public static final int MAX_TOKENS_PER_SESSION = 3;
 
 	private static final SecureRandom _SECURE_RANDOM = new SecureRandom();
 

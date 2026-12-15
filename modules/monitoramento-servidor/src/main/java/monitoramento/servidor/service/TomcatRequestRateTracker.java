@@ -13,6 +13,7 @@ public class TomcatRequestRateTracker {
 
 	private static final long WINDOW_MS = 60_000L;
 	private static final long MIN_DELTA_MS = 250L;
+	private static final int MAX_SAMPLES = 15;
 
 	private static final TomcatRequestRateTracker _INSTANCE = new TomcatRequestRateTracker();
 
@@ -78,6 +79,10 @@ public class TomcatRequestRateTracker {
 					break;
 				}
 			}
+		}
+
+		while (_samples.size() > MAX_SAMPLES) {
+			_samples.pollFirst();
 		}
 
 		Sample oldest = _samples.peekFirst();

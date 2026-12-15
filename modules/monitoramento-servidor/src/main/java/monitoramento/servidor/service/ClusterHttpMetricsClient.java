@@ -16,9 +16,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import monitoramento.servidor.configuration.MonitoramentoServidorConfigurationProvider;
 import monitoramento.servidor.configuration.MonitoramentoServidorConfigurationProvider.NodeEndpoint;
@@ -40,14 +38,13 @@ import org.osgi.service.component.annotations.Reference;
 public class ClusterHttpMetricsClient {
 
 	private static final Log _log = LogFactoryUtil.getLog(ClusterHttpMetricsClient.class);
-	private static final int MAX_FANOUT_THREADS = 32;
 
 	@Reference
 	private MonitoramentoServidorConfigurationProvider _configurationProvider;
 
 	private final ServerMetricsCollector _localCollector;
-	private final ExecutorService _executor;
-	private final HttpClient _httpClient;
+	private volatile ExecutorService _executor;
+	private volatile HttpClient _httpClient;
 
 	public ClusterHttpMetricsClient() {
 		this(new ServerMetricsCollector(), null);
@@ -59,15 +56,16 @@ public class ClusterHttpMetricsClient {
 
 		_localCollector = localCollector != null ? localCollector : new ServerMetricsCollector();
 		_configurationProvider = configurationProvider;
-		_executor = createDaemonPool();
-		_httpClient = HttpClient.newBuilder()
-			.connectTimeout(Duration.ofMillis(MonitoramentoServidorConfigurationProvider.DEFAULT_TIMEOUT_MS))
-			.build();
 	}
 
 	@Deactivate
 	protected void deactivate() {
-		_executor.shutdownNow();
+		ExecutorService executor = _executor;
+		_executor = null;
+		if (executor != null) {
+			executor.shutdownNow();
+		}
+		_httpClient = null;
 	}
 
 	public ClusterMetricsDTO collectClusterMetrics(String localServerInfo) {
@@ -85,13 +83,14 @@ public class ClusterHttpMetricsClient {
 		String token = _configurationProvider.getTokenAutenticacao();
 		int timeoutMs = _configurationProvider.getTimeoutHttpMs();
 
+		ExecutorService executor = getOrCreateExecutor();
 		List<CompletableFuture<NodeSnapshotDTO>> futures = new ArrayList<>(endpoints.size());
 		long futureGuardTimeoutMs = Math.max(timeoutMs + 1000L, 2000L);
 		for (NodeEndpoint endpoint : endpoints) {
 			futures.add(
 				CompletableFuture.supplyAsync(
 						() -> fetchNodeMetrics(endpoint, token, timeoutMs),
-						_executor)
+						executor)
 					.orTimeout(futureGuardTimeoutMs, TimeUnit.MILLISECONDS)
 					.exceptionally(ex -> buildOfflineSnapshot(endpoint, timeoutMs, ex)));
 		}
@@ -125,10 +124,39 @@ public class ClusterHttpMetricsClient {
 			builder.header(MonitoramentoServidorConfigurationProvider.HEADER_TOKEN, token);
 		}
 
-		HttpResponse<String> response = _httpClient.send(
+		HttpResponse<String> response = getOrCreateHttpClient().send(
 			builder.build(), HttpResponse.BodyHandlers.ofString());
 
 		return new HttpResponseResult(response.statusCode(), response.body());
+	}
+
+	private ExecutorService getOrCreateExecutor() {
+		ExecutorService current = _executor;
+		if (current != null && !current.isShutdown()) {
+			return current;
+		}
+		synchronized (this) {
+			if (_executor == null || _executor.isShutdown()) {
+				_executor = Executors.newVirtualThreadPerTaskExecutor();
+			}
+			return _executor;
+		}
+	}
+
+	private HttpClient getOrCreateHttpClient() {
+		HttpClient current = _httpClient;
+		if (current != null) {
+			return current;
+		}
+		synchronized (this) {
+			if (_httpClient == null) {
+				_httpClient = HttpClient.newBuilder()
+					.executor(getOrCreateExecutor())
+					.connectTimeout(Duration.ofMillis(MonitoramentoServidorConfigurationProvider.DEFAULT_TIMEOUT_MS))
+					.build();
+			}
+			return _httpClient;
+		}
 	}
 
 	private ClusterMetricsDTO buildSingleLocalCluster(String localServerInfo, Instant now) {
@@ -395,16 +423,6 @@ public class ClusterHttpMetricsClient {
 
 	private static double round2(double value) {
 		return Math.round(value * 100.0) / 100.0;
-	}
-
-	private static ExecutorService createDaemonPool() {
-		AtomicInteger counter = new AtomicInteger(1);
-		ThreadFactory factory = runnable -> {
-			Thread thread = new Thread(runnable, "monitoramento-fanout-" + counter.getAndIncrement());
-			thread.setDaemon(true);
-			return thread;
-		};
-		return Executors.newFixedThreadPool(MAX_FANOUT_THREADS, factory);
 	}
 
 	public static final class HttpResponseResult {

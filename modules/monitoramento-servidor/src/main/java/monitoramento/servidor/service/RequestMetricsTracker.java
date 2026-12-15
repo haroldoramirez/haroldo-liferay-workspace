@@ -7,24 +7,24 @@ import java.util.List;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.atomic.AtomicReferenceArray;
+import java.util.concurrent.atomic.AtomicLongArray;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
- * Rastreador thread-safe e livre de condição de corrida para contabilizar
- * requisições HTTP recebidas pelo servidor em janela deslizante de 60 segundos
- * (req/s, req/min, em andamento, erros 4xx/5xx, lista dos últimos erros e tempo
- * médio de resposta).
+ * Rastreador ultraleve e thread-safe para contabilizar requisições HTTP em
+ * janela deslizante de 60 segundos usando vetores primitivos fixos (zero
+ * alocação por segundo) e buffer mínimo limitado dos últimos erros HTTP
+ * (4xx/5xx).
  */
 public class RequestMetricsTracker {
 
-	public static final int MAX_RECENT_ERRORS = 50;
+	public static final int MAX_RECENT_ERRORS = 15;
 
 	private static final int WINDOW_SECONDS = 60;
 	private static final int RECENT_RPS_SECONDS = 5;
 	private static final long MIN_POLL_DELTA_MS = 250L;
-	private static final int MAX_URI_LENGTH = 240;
-	private static final int MAX_MESSAGE_LENGTH = 200;
+	private static final int MAX_URI_LENGTH = 120;
+	private static final int MAX_MESSAGE_LENGTH = 120;
 
 	private static final RequestMetricsTracker _INSTANCE = new RequestMetricsTracker();
 
@@ -37,7 +37,8 @@ public class RequestMetricsTracker {
 	private final AtomicInteger _emAndamento = new AtomicInteger(0);
 	private final AtomicLong _picoRequisicoesPorSegundo = new AtomicLong(0L);
 
-	private final AtomicReferenceArray<Bucket> _buckets = new AtomicReferenceArray<>(WINDOW_SECONDS);
+	private final AtomicLongArray _bucketSeconds = new AtomicLongArray(WINDOW_SECONDS);
+	private final AtomicLongArray _bucketCounts = new AtomicLongArray(WINDOW_SECONDS);
 	private final ConcurrentLinkedDeque<HttpErrorEntry> _ultimosErros = new ConcurrentLinkedDeque<>();
 
 	private final Object _pollLock = new Object();
@@ -61,15 +62,7 @@ public class RequestMetricsTracker {
 		_totalRequisicoes.increment();
 
 		long epochSecond = nowEpochMs / 1000L;
-		int idx = (int) Math.floorMod(epochSecond, WINDOW_SECONDS);
-
-		Bucket bucket = _buckets.updateAndGet(
-			idx,
-			existing -> (existing != null && existing.epochSecond == epochSecond)
-				? existing
-				: new Bucket(epochSecond));
-
-		bucket.count.increment();
+		incrementBucket(epochSecond);
 
 		long rpsAtual = computeRpsWindow(epochSecond, RECENT_RPS_SECONDS);
 		_picoRequisicoesPorSegundo.accumulateAndGet(rpsAtual, Math::max);
@@ -99,15 +92,7 @@ public class RequestMetricsTracker {
 		_tempoTotalRespostaMs.add(safeDuration);
 
 		if (httpStatus >= 400) {
-			_totalErros.increment();
-			if (httpStatus >= 500) {
-				_totalErros5xx.increment();
-			}
-			else {
-				_totalErros4xx.increment();
-			}
-
-			recordRecentError(nowEpochMs, httpStatus, method, uri, safeDuration, errorMessage);
+			recordErrorOnlyAt(safeDuration, httpStatus, method, uri, errorMessage, nowEpochMs);
 		}
 	}
 
@@ -193,7 +178,23 @@ public class RequestMetricsTracker {
 			_lastPollDeltaRps = 0L;
 		}
 		for (int i = 0; i < WINDOW_SECONDS; i++) {
-			_buckets.set(i, null);
+			_bucketSeconds.set(i, 0L);
+			_bucketCounts.set(i, 0L);
+		}
+	}
+
+	private void incrementBucket(long epochSecond) {
+		int idx = (int) Math.floorMod(epochSecond, WINDOW_SECONDS);
+		while (true) {
+			long currentSec = _bucketSeconds.get(idx);
+			if (currentSec == epochSecond) {
+				_bucketCounts.incrementAndGet(idx);
+				return;
+			}
+			if (_bucketSeconds.compareAndSet(idx, currentSec, epochSecond)) {
+				_bucketCounts.set(idx, 1L);
+				return;
+			}
 		}
 	}
 
@@ -341,9 +342,9 @@ public class RequestMetricsTracker {
 		long minSecond = currentEpochSecond - seconds + 1L;
 		long sum = 0L;
 		for (int i = 0; i < WINDOW_SECONDS; i++) {
-			Bucket bucket = _buckets.get(i);
-			if (bucket != null && bucket.epochSecond >= minSecond && bucket.epochSecond <= currentEpochSecond) {
-				sum += bucket.count.sum();
+			long sec = _bucketSeconds.get(i);
+			if (sec >= minSecond && sec <= currentEpochSecond) {
+				sum += _bucketCounts.get(i);
 			}
 		}
 		return sum;
@@ -351,17 +352,6 @@ public class RequestMetricsTracker {
 
 	private static double round2(double value) {
 		return Math.round(value * 100.0) / 100.0;
-	}
-
-	private static final class Bucket {
-
-		final long epochSecond;
-		final LongAdder count = new LongAdder();
-
-		Bucket(long epochSecond) {
-			this.epochSecond = epochSecond;
-		}
-
 	}
 
 	public static final class HttpErrorEntry {

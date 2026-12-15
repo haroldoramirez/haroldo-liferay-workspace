@@ -11,7 +11,7 @@ import {
 import { PORTLET_CONFIG } from '../tokens/portlet-config.token';
 import { formatarHorario, paraNumeroSeguro } from '../utils/formatters.util';
 
-const MAX_PONTOS_HISTORICO = 30;
+const MAX_PONTOS_HISTORICO = 15;
 const HTTP_TIMEOUT_MS = 15000;
 
 @Injectable({
@@ -174,7 +174,7 @@ export class MonitoramentoService {
 		this.historicoCluster.update((lista) => this.appendPoint(lista, pontoCluster));
 
 		this.historicoPorNo.update((mapa) => {
-			const atualizado: Record<string, HistoricoPonto[]> = { ...mapa };
+			const atualizado: Record<string, HistoricoPonto[]> = {};
 			for (const no of normalizado.nos) {
 				if (!no.online || !no.metricas) {
 					continue;
@@ -190,7 +190,7 @@ export class MonitoramentoService {
 					requisicoesPorSegundo: m.requisicoes?.requisicoesPorSegundo ?? 0,
 					requisicoesEmAndamento: m.requisicoes?.emAndamento ?? 0
 				};
-				atualizado[no.id] = this.appendPoint(atualizado[no.id] ?? [], pontoNo);
+				atualizado[no.id] = this.appendPoint(mapa[no.id] ?? [], pontoNo);
 			}
 			return atualizado;
 		});

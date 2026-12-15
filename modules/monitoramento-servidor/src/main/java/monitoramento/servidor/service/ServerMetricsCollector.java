@@ -6,23 +6,19 @@ import com.liferay.portal.kernel.util.ReleaseInfo;
 
 import java.io.File;
 import java.lang.management.ClassLoadingMXBean;
-import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryMXBean;
-import java.lang.management.MemoryPoolMXBean;
 import java.lang.management.MemoryUsage;
 import java.lang.management.OperatingSystemMXBean;
 import java.lang.management.RuntimeMXBean;
-import java.lang.management.ThreadInfo;
 import java.lang.management.ThreadMXBean;
 import java.net.InetAddress;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 
 import javax.management.MBeanServer;
@@ -36,10 +32,8 @@ import monitoramento.servidor.dto.ServerMetricsDTO.ClassesDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.CpuDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.DiscoDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.ErroHttpDTO;
-import monitoramento.servidor.dto.ServerMetricsDTO.GarbageCollectorDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.MemoriaBlocoDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.MemoriaDTO;
-import monitoramento.servidor.dto.ServerMetricsDTO.MemoriaPoolDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.MemoriaSistemaDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.RequisicoesDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.ThreadsDTO;
@@ -61,12 +55,11 @@ public class ServerMetricsCollector {
 	public static final double DISK_CRIT_THRESHOLD = 95.0;
 
 	private static final Log _log = LogFactoryUtil.getLog(ServerMetricsCollector.class);
-	private static final String _OS_OBJECT_NAME = "java.lang:type=OperatingSystem";
-	private static final String _TOMCAT_GRP_QUERY = "*:type=GlobalRequestProcessor,*";
-	private static final String _TOMCAT_THREAD_POOL_QUERY = "*:type=ThreadPool,*";
+	private static final ObjectName _OS_OBJECT_NAME = parseObjectName("java.lang:type=OperatingSystem");
+	private static final ObjectName _TOMCAT_GRP_PATTERN = parseObjectName("*:type=GlobalRequestProcessor,*");
+	private static final ObjectName _TOMCAT_THREAD_POOL_PATTERN = parseObjectName("*:type=ThreadPool,*");
 
 	private static volatile boolean _jmxWarningLogged;
-
 	private static volatile String _cachedHostname;
 
 	private final RequestMetricsTracker _requestTracker;
@@ -101,7 +94,7 @@ public class ServerMetricsCollector {
 		dto.setThreads(collectThreads());
 		dto.setClasses(collectClasses());
 		dto.setRequisicoes(collectRequisicoes());
-		dto.setGarbageCollectors(collectGarbageCollectors());
+		dto.setGarbageCollectors(Collections.emptyList());
 		dto.setDiscos(collectDiscos());
 
 		evaluateHealth(dto);
@@ -311,24 +304,7 @@ public class ServerMetricsCollector {
 		long totalSwap = readOsLongAttribute("TotalSwapSpaceSize");
 		long freeSwap = readOsLongAttribute("FreeSwapSpaceSize");
 		memoria.setSwap(toMemoriaSistema(totalSwap, freeSwap));
-
-		List<MemoriaPoolDTO> pools = new ArrayList<>();
-		for (MemoryPoolMXBean poolBean : ManagementFactory.getMemoryPoolMXBeans()) {
-			MemoryUsage usage = poolBean.getUsage();
-			if (usage == null) {
-				continue;
-			}
-			MemoriaPoolDTO poolDTO = new MemoriaPoolDTO();
-			poolDTO.setNome(poolBean.getName());
-			poolDTO.setTipo(poolBean.getType() != null ? poolBean.getType().name() : "");
-			poolDTO.setUsadoBytes(Math.max(0L, usage.getUsed()));
-			poolDTO.setComprometidoBytes(Math.max(0L, usage.getCommitted()));
-			poolDTO.setMaximoBytes(usage.getMax());
-			long referencia = usage.getMax() > 0L ? usage.getMax() : usage.getCommitted();
-			poolDTO.setUsoPercent(calculatePercent(usage.getUsed(), referencia));
-			pools.add(poolDTO);
-		}
-		memoria.setPools(pools);
+		memoria.setPools(Collections.emptyList());
 
 		return memoria;
 	}
@@ -344,26 +320,8 @@ public class ServerMetricsCollector {
 
 		long[] deadlocked = threadBean.findDeadlockedThreads();
 		threads.setDeadlocks(deadlocked != null ? deadlocked.length : 0);
+		threads.setPorEstado(Collections.emptyMap());
 
-		Map<String, Integer> estados = new LinkedHashMap<>();
-		for (Thread.State state : Thread.State.values()) {
-			estados.put(state.name(), 0);
-		}
-
-		long[] allIds = threadBean.getAllThreadIds();
-		if (allIds != null && allIds.length > 0) {
-			ThreadInfo[] infos = threadBean.getThreadInfo(allIds, 0);
-			if (infos != null) {
-				for (ThreadInfo info : infos) {
-					if (info != null && info.getThreadState() != null) {
-						String stateName = info.getThreadState().name();
-						estados.put(stateName, estados.getOrDefault(stateName, 0) + 1);
-					}
-				}
-			}
-		}
-
-		threads.setPorEstado(estados);
 		return threads;
 	}
 
@@ -393,13 +351,13 @@ public class ServerMetricsCollector {
 		boolean tomcatDisponivel = false;
 
 		try {
-			ObjectName grpPattern = new ObjectName(_TOMCAT_GRP_QUERY);
-			ObjectName poolPattern = new ObjectName(_TOMCAT_THREAD_POOL_QUERY);
 			Set<String> seenProcessors = new HashSet<>();
 			Set<String> seenPools = new HashSet<>();
 
 			for (MBeanServer server : discoverMBeanServers()) {
-				Set<ObjectName> processors = server.queryNames(grpPattern, null);
+				Set<ObjectName> processors = _TOMCAT_GRP_PATTERN != null
+					? server.queryNames(_TOMCAT_GRP_PATTERN, null)
+					: Collections.emptySet();
 				if (processors != null && !processors.isEmpty()) {
 					for (ObjectName proc : processors) {
 						if (seenProcessors.add(proc.getCanonicalName())) {
@@ -414,7 +372,9 @@ public class ServerMetricsCollector {
 					}
 				}
 
-				Set<ObjectName> threadPools = server.queryNames(poolPattern, null);
+				Set<ObjectName> threadPools = _TOMCAT_THREAD_POOL_PATTERN != null
+					? server.queryNames(_TOMCAT_THREAD_POOL_PATTERN, null)
+					: Collections.emptySet();
 				if (threadPools != null && !threadPools.isEmpty()) {
 					for (ObjectName pool : threadPools) {
 						if (seenPools.add(pool.getCanonicalName())) {
@@ -521,26 +481,6 @@ public class ServerMetricsCollector {
 		return 0L;
 	}
 
-	protected List<GarbageCollectorDTO> collectGarbageCollectors() {
-		List<GarbageCollectorDTO> collectors = new ArrayList<>();
-
-		for (GarbageCollectorMXBean gcBean : ManagementFactory.getGarbageCollectorMXBeans()) {
-			GarbageCollectorDTO dto = new GarbageCollectorDTO();
-			dto.setNome(gcBean.getName());
-
-			long count = Math.max(0L, gcBean.getCollectionCount());
-			long timeMs = Math.max(0L, gcBean.getCollectionTime());
-
-			dto.setExecucoes(count);
-			dto.setTempoTotalMs(timeMs);
-			dto.setTempoMedioMs(count > 0 ? round2((double) timeMs / (double) count) : 0.0);
-
-			collectors.add(dto);
-		}
-
-		return collectors;
-	}
-
 	protected List<DiscoDTO> collectDiscos() {
 		List<DiscoDTO> discos = new ArrayList<>();
 		File[] roots = File.listRoots();
@@ -613,53 +553,56 @@ public class ServerMetricsCollector {
 	}
 
 	private double readOsDoubleAttribute(String... attributeNames) {
+		if (_OS_OBJECT_NAME == null) {
+			return -1.0;
+		}
 		MBeanServer server = ManagementFactory.getPlatformMBeanServer();
-		try {
-			ObjectName objectName = new ObjectName(_OS_OBJECT_NAME);
-			for (String attr : attributeNames) {
-				try {
-					Object value = server.getAttribute(objectName, attr);
-					if (value instanceof Number) {
-						double parsed = ((Number) value).doubleValue();
-						if (!Double.isNaN(parsed) && parsed >= 0.0) {
-							return parsed;
-						}
+		for (String attr : attributeNames) {
+			try {
+				Object value = server.getAttribute(_OS_OBJECT_NAME, attr);
+				if (value instanceof Number) {
+					double parsed = ((Number) value).doubleValue();
+					if (!Double.isNaN(parsed) && parsed >= 0.0) {
+						return parsed;
 					}
 				}
-				catch (Exception ignored) {
-					// Tenta o próximo nome de atributo compatível com a JVM
-				}
 			}
-		}
-		catch (Exception ignored) {
-			// Ignora caso o MBean não esteja disponível
+			catch (Exception ignored) {
+				// Tenta o próximo nome de atributo compatível com a JVM
+			}
 		}
 		return -1.0;
 	}
 
 	private long readOsLongAttribute(String... attributeNames) {
+		if (_OS_OBJECT_NAME == null) {
+			return -1L;
+		}
 		MBeanServer server = ManagementFactory.getPlatformMBeanServer();
-		try {
-			ObjectName objectName = new ObjectName(_OS_OBJECT_NAME);
-			for (String attr : attributeNames) {
-				try {
-					Object value = server.getAttribute(objectName, attr);
-					if (value instanceof Number) {
-						long parsed = ((Number) value).longValue();
-						if (parsed >= 0L) {
-							return parsed;
-						}
+		for (String attr : attributeNames) {
+			try {
+				Object value = server.getAttribute(_OS_OBJECT_NAME, attr);
+				if (value instanceof Number) {
+					long parsed = ((Number) value).longValue();
+					if (parsed >= 0L) {
+						return parsed;
 					}
 				}
-				catch (Exception ignored) {
-					// Tenta o próximo nome de atributo compatível com a JVM
-				}
+			}
+			catch (Exception ignored) {
+				// Tenta o próximo nome de atributo compatível com a JVM
 			}
 		}
-		catch (Exception ignored) {
-			// Ignora caso o MBean não esteja disponível
-		}
 		return -1L;
+	}
+
+	private static ObjectName parseObjectName(String pattern) {
+		try {
+			return new ObjectName(pattern);
+		}
+		catch (Exception ignored) {
+			return null;
+		}
 	}
 
 	private String resolveHostname() {

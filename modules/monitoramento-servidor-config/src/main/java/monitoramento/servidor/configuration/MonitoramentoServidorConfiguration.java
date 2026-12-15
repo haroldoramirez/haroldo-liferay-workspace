@@ -9,7 +9,7 @@ import com.liferay.portal.configuration.metatype.annotations.ExtendedObjectClass
  * o monitoramento multi-nó via fan-out HTTP paralelo entre os nós Liferay.
  */
 @ExtendedObjectClassDefinition(
-	category = "platform",
+	category = MonitoramentoServidorConfigurationCategory.CATEGORY_KEY,
 	scope = ExtendedObjectClassDefinition.Scope.SYSTEM
 )
 @Meta.OCD(

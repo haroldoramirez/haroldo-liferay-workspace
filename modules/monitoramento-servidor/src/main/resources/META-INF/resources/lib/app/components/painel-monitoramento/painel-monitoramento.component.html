@@ -267,7 +267,7 @@
 		<div class="col-lg-4 mb-3">
 			<app-grafico-linha
 				titulo="Uso de CPU em Tempo Real"
-				subtitulo="Últimas 30 coletas (Sistema Operacional vs Processo JVM)"
+				subtitulo="Últimas 15 coletas (Sistema Operacional vs Processo JVM)"
 				[series]="seriesCpu()"
 				[rotulos]="rotulosHistorico()"
 				unidade="%"
@@ -278,7 +278,7 @@
 		<div class="col-lg-4 mb-3">
 			<app-grafico-linha
 				titulo="Uso de Memória em Tempo Real"
-				subtitulo="Últimas 30 coletas (Heap JVM vs RAM Física)"
+				subtitulo="Últimas 15 coletas (Heap JVM vs RAM Física)"
 				[series]="seriesMemoria()"
 				[rotulos]="rotulosHistorico()"
 				unidade="%"

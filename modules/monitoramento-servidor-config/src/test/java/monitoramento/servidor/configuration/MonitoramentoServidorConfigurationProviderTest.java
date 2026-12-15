@@ -106,4 +106,14 @@ class MonitoramentoServidorConfigurationProviderTest {
 		assertEquals(4500, provider.getTimeoutHttpMs());
 	}
 
+	@Test
+	void deveExporCategoriaMonitoramentoNaSecaoPlatform() {
+		MonitoramentoServidorConfigurationCategory category =
+			new MonitoramentoServidorConfigurationCategory();
+
+		assertEquals("monitoramento-servidor", category.getCategoryKey());
+		assertEquals("platform", category.getCategorySection());
+		assertEquals("cog", category.getCategoryIcon());
+	}
+
 }
