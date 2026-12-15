@@ -12,7 +12,7 @@
 				<div class="modal-header bg-light">
 					<div>
 						<h4 class="modal-title h5 font-weight-bold mb-1">
-							Últimos Erros HTTP — {{ node.nome }}
+							Erros HTTP
 						</h4>
 						<div class="small text-muted">
 							@if (node.metricas?.ambiente?.hostname) {
@@ -20,15 +20,6 @@
 							}
 							<span class="badge badge-secondary mr-1">
 								Total acumulado: {{ formatarNumeroCompacto(totalErrosAcumulado()) }}
-							</span>
-							<span class="badge badge-warning mr-1">
-								4xx: {{ formatarNumeroCompacto(total4xx()) }}
-							</span>
-							<span class="badge badge-danger mr-1">
-								5xx: {{ formatarNumeroCompacto(total5xx()) }}
-							</span>
-							<span class="badge badge-light border">
-								Exibindo até 15 últimos registrados
 							</span>
 						</div>
 					</div>
@@ -71,7 +62,7 @@
 						</div>
 
 						<small class="text-muted mt-1 mt-sm-0">
-							Ordenado do mais recente para o mais antigo (sem parâmetros de query por segurança)
+							Exibindo até 15 últimos registrados
 						</small>
 					</div>
 
@@ -135,7 +126,7 @@
 					}
 				</div>
 
-				<div class="modal-footer bg-light">
+				<div class="modal-footer bg-light pull-right">
 					<button type="button" class="btn btn-sm btn-secondary" (click)="fecharModal()">
 						Fechar
 					</button>

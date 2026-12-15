@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.LongAdder;
  */
 public class RequestMetricsTracker {
 
-	public static final int MAX_RECENT_ERRORS = 15;
+	public static final int MAX_RECENT_ERRORS = 50;
 
 	private static final int WINDOW_SECONDS = 60;
 	private static final int RECENT_RPS_SECONDS = 5;
