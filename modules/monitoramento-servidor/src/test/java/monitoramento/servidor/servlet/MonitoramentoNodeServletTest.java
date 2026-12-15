@@ -13,7 +13,6 @@ import com.liferay.portal.kernel.json.JSONObject;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -32,7 +31,6 @@ class MonitoramentoNodeServletTest {
 
 	private ServerMetricsCollector collector;
 	private MonitoramentoServidorConfigurationProvider configProvider;
-	private AtomicBoolean gcInvocado;
 	private MonitoramentoNodeServlet servlet;
 	private HttpServletRequest request;
 	private HttpServletResponse response;
@@ -48,14 +46,8 @@ class MonitoramentoNodeServletTest {
 		collector = mock(ServerMetricsCollector.class);
 		configProvider = new MonitoramentoServidorConfigurationProvider();
 		configProvider.applyValues(true, null, "segredo-cluster-123", 3000);
-		gcInvocado = new AtomicBoolean(false);
 
-		servlet = new MonitoramentoNodeServlet(collector, configProvider) {
-			@Override
-			protected void requestGarbageCollection() {
-				gcInvocado.set(true);
-			}
-		};
+		servlet = new MonitoramentoNodeServlet(collector, configProvider);
 
 		request = mock(HttpServletRequest.class);
 		response = mock(HttpServletResponse.class);
@@ -119,26 +111,6 @@ class MonitoramentoNodeServletTest {
 		servlet.doGet(request, response);
 
 		verify(response).setStatus(HttpServletResponse.SC_FORBIDDEN);
-	}
-
-	@Test
-	void deveExecutarGcNoPostInternoQuandoAutorizado() throws Exception {
-		when(request.getHeader(MonitoramentoServidorConfigurationProvider.HEADER_TOKEN))
-			.thenReturn("segredo-cluster-123");
-		when(request.getPathInfo()).thenReturn("/gc");
-		when(collector.getCurrentHeapUsedBytes()).thenReturn(900_000_000L);
-
-		ServerMetricsDTO atualizado = new ServerMetricsDTO();
-		atualizado.getMemoria().getHeap().setUsadoBytes(600_000_000L);
-		when(collector.collect(any())).thenReturn(atualizado);
-
-		servlet.doPost(request, response);
-
-		assertTrue(gcInvocado.get());
-		verify(response).setStatus(HttpServletResponse.SC_OK);
-		JSONObject json = JSONFactoryUtil.createJSONObject(body.toString());
-		assertTrue(json.getBoolean("success"));
-		assertEquals(300_000_000L, json.getLong("memoriaLiberadaBytes"));
 	}
 
 }

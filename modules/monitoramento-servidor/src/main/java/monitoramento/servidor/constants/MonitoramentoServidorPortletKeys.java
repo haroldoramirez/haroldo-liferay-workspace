@@ -10,6 +10,4 @@ public class MonitoramentoServidorPortletKeys {
 
 	public static final String RESOURCE_OBTER_METRICAS = "/metricas/status";
 
-	public static final String RESOURCE_EXECUTAR_GC = "/metricas/gc";
-
 }

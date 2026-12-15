@@ -142,7 +142,7 @@
 		<div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center">
 			<div class="mr-2 mb-1">
 				<h3 class="h6 font-weight-bold mb-0">Servidores / Nós Liferay ({{ c.totalNos }})</h3>
-				<p class="small text-muted mb-0">Clique em "Inspecionar" para ver gráficos individuais, pools de memória, discos e acionar GC em um nó específico</p>
+				<p class="small text-muted mb-0">Clique em "Inspecionar" para ver gráficos individuais, recursos e discos de um nó específico</p>
 			</div>
 
 			@if (c.totalNos > 1) {
@@ -193,6 +193,7 @@
 						<th class="text-right">Req (1m)</th>
 						<th class="text-right">Total Req</th>
 						<th class="text-right">Ativas</th>
+						<th class="text-right">Erros</th>
 						<th>CPU</th>
 						<th>Heap JVM</th>
 						<th class="text-right">Threads</th>
@@ -223,6 +224,7 @@
 								<td class="text-right align-middle text-nowrap">{{ formatarNumeroCompacto(m.requisicoes?.requisicoesUltimoMinuto) }}</td>
 								<td class="text-right align-middle text-nowrap">{{ formatarNumeroCompacto(m.requisicoes?.totalRequisicoes) }}</td>
 								<td class="text-right align-middle text-nowrap">{{ m.requisicoes?.emAndamento ?? 0 }}</td>
+								<td class="text-right align-middle text-nowrap">{{ formatarNumeroCompacto(m.requisicoes?.totalErros) }}</td>
 								<td class="align-middle" style="min-width: 90px;">
 									<div class="small">{{ formatarPercentual(m.cpu.usoSistemaPercent) }}</div>
 									<div class="progress" style="height: 6px;">
@@ -254,7 +256,7 @@
 									</button>
 								</td>
 							} @else {
-								<td colspan="7" class="align-middle text-danger small">
+								<td colspan="8" class="align-middle text-danger small">
 									{{ no.erro || 'Servidor não respondeu dentro do tempo limite.' }}
 								</td>
 								<td class="text-right align-middle text-nowrap">{{ no.latenciaMs }} ms</td>
@@ -263,13 +265,18 @@
 						</tr>
 					} @empty {
 						<tr>
-							<td colspan="11" class="text-center text-muted py-4">Nenhum nó corresponde ao filtro selecionado.</td>
+							<td colspan="12" class="text-center text-muted py-4">Nenhum nó corresponde ao filtro selecionado.</td>
 						</tr>
 					}
 				</tbody>
 			</table>
 		</div>
 	</section>
+
+	<app-modal-erros-no
+		[no]="noModalErros()"
+		(fechar)="fecharModalErros()">
+	</app-modal-erros-no>
 } @else if (carregando()) {
 	<div class="card shadow-sm">
 		<div class="card-body text-center py-5 text-muted">

@@ -35,6 +35,7 @@ import monitoramento.servidor.dto.ServerMetricsDTO.AmbienteDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.ClassesDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.CpuDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.DiscoDTO;
+import monitoramento.servidor.dto.ServerMetricsDTO.ErroHttpDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.GarbageCollectorDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.MemoriaBlocoDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO.MemoriaDTO;
@@ -455,6 +456,8 @@ public class ServerMetricsCollector {
 		dto.setEmAndamento(emAndamento);
 		dto.setPicoRequisicoesPorSegundo(picoRps);
 		dto.setTotalErros(totalErros);
+		dto.setTotalErros4xx(filterSnapshot.getTotalErros4xx());
+		dto.setTotalErros5xx(filterSnapshot.getTotalErros5xx());
 		dto.setTempoMedioRespostaMs(tempoMedioMs);
 		dto.setBytesEnviados(tomcatBytesSent);
 		dto.setBytesRecebidos(tomcatBytesReceived);
@@ -462,6 +465,20 @@ public class ServerMetricsCollector {
 			tomcatDisponivel
 				? "Tomcat JMX (" + tomcatConnectorsCount + " conector(es)) + Filtro HTTP"
 				: "Filtro HTTP (Portal + OSGi)");
+
+		List<ErroHttpDTO> ultimosErrosDto = new ArrayList<>();
+		for (RequestMetricsTracker.HttpErrorEntry entry : filterSnapshot.getUltimosErros()) {
+			ultimosErrosDto.add(
+				new ErroHttpDTO(
+					entry.getOcorridoEm(),
+					entry.getOcorridoEmEpochMs(),
+					entry.getStatus(),
+					entry.getMetodo(),
+					entry.getUri(),
+					entry.getDuracaoMs(),
+					entry.getMensagem()));
+		}
+		dto.setUltimosErros(ultimosErrosDto);
 
 		return dto;
 	}

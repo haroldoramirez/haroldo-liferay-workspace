@@ -116,4 +116,33 @@ describe('VisaoClusterComponent', () => {
 		expect(service.noSelecionadoId()).toBe('no-04');
 		expect(navigateSpy).toHaveBeenCalledWith(['/no']);
 	});
+
+	it('deve abrir a modal com a lista dos últimos erros do nó selecionado', async () => {
+		await TestBed.configureTestingModule({
+			imports: [VisaoClusterComponent],
+			providers: [
+				provideZonelessChangeDetection(),
+				provideHttpClient(),
+				provideRouter(appRoutes)
+			]
+		}).compileComponents();
+
+		const service = TestBed.inject(MonitoramentoService);
+		service.aplicarClusterSnapshot(criarCluster9Nos());
+
+		const fixture = TestBed.createComponent(VisaoClusterComponent);
+		fixture.detectChanges();
+
+		fixture.componentInstance.abrirModalErros('no-02');
+		fixture.detectChanges();
+
+		const modal = fixture.nativeElement.querySelector('.modal');
+		expect(modal).not.toBeNull();
+		expect(modal.textContent).toContain('Últimos Erros HTTP — Nó 02');
+		expect(modal.textContent).toContain('/o/api/processar');
+
+		fixture.componentInstance.fecharModalErros();
+		fixture.detectChanges();
+		expect(fixture.nativeElement.querySelector('.modal')).toBeNull();
+	});
 });

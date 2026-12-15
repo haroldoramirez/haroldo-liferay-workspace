@@ -892,6 +892,107 @@ public class ServerMetricsDTO {
 
 	}
 
+	public static class ErroHttpDTO {
+
+		private String ocorridoEm = "";
+		private long ocorridoEmEpochMs;
+		private int status;
+		private String metodo = "HTTP";
+		private String uri = "/";
+		private long duracaoMs;
+		private String mensagem = "";
+
+		public ErroHttpDTO() {
+		}
+
+		public ErroHttpDTO(
+			String ocorridoEm,
+			long ocorridoEmEpochMs,
+			int status,
+			String metodo,
+			String uri,
+			long duracaoMs,
+			String mensagem) {
+
+			this.ocorridoEm = ocorridoEm != null ? ocorridoEm : "";
+			this.ocorridoEmEpochMs = ocorridoEmEpochMs;
+			this.status = status;
+			this.metodo = metodo != null ? metodo : "HTTP";
+			this.uri = uri != null ? uri : "/";
+			this.duracaoMs = Math.max(0L, duracaoMs);
+			this.mensagem = mensagem != null ? mensagem : "";
+		}
+
+		public String getOcorridoEm() {
+			return ocorridoEm;
+		}
+
+		public void setOcorridoEm(String ocorridoEm) {
+			this.ocorridoEm = ocorridoEm != null ? ocorridoEm : "";
+		}
+
+		public long getOcorridoEmEpochMs() {
+			return ocorridoEmEpochMs;
+		}
+
+		public void setOcorridoEmEpochMs(long ocorridoEmEpochMs) {
+			this.ocorridoEmEpochMs = ocorridoEmEpochMs;
+		}
+
+		public int getStatus() {
+			return status;
+		}
+
+		public void setStatus(int status) {
+			this.status = status;
+		}
+
+		public String getMetodo() {
+			return metodo;
+		}
+
+		public void setMetodo(String metodo) {
+			this.metodo = metodo != null ? metodo : "HTTP";
+		}
+
+		public String getUri() {
+			return uri;
+		}
+
+		public void setUri(String uri) {
+			this.uri = uri != null ? uri : "/";
+		}
+
+		public long getDuracaoMs() {
+			return duracaoMs;
+		}
+
+		public void setDuracaoMs(long duracaoMs) {
+			this.duracaoMs = Math.max(0L, duracaoMs);
+		}
+
+		public String getMensagem() {
+			return mensagem;
+		}
+
+		public void setMensagem(String mensagem) {
+			this.mensagem = mensagem != null ? mensagem : "";
+		}
+
+		public JSONObject toJSONObject() {
+			JSONObject json = JSONFactoryUtil.createJSONObject();
+			json.put("ocorridoEm", ocorridoEm);
+			json.put("ocorridoEmEpochMs", ocorridoEmEpochMs);
+			json.put("status", status);
+			json.put("metodo", metodo);
+			json.put("uri", uri);
+			json.put("duracaoMs", duracaoMs);
+			json.put("mensagem", mensagem);
+			return json;
+		}
+
+	}
+
 	public static class RequisicoesDTO {
 
 		private long totalRequisicoes;
@@ -900,10 +1001,13 @@ public class ServerMetricsDTO {
 		private int emAndamento;
 		private long picoRequisicoesPorSegundo;
 		private long totalErros;
+		private long totalErros4xx;
+		private long totalErros5xx;
 		private double tempoMedioRespostaMs;
 		private long bytesEnviados;
 		private long bytesRecebidos;
 		private String fonte = "";
+		private List<ErroHttpDTO> ultimosErros = new ArrayList<>();
 
 		public long getTotalRequisicoes() {
 			return totalRequisicoes;
@@ -953,6 +1057,22 @@ public class ServerMetricsDTO {
 			this.totalErros = Math.max(0L, totalErros);
 		}
 
+		public long getTotalErros4xx() {
+			return totalErros4xx;
+		}
+
+		public void setTotalErros4xx(long totalErros4xx) {
+			this.totalErros4xx = Math.max(0L, totalErros4xx);
+		}
+
+		public long getTotalErros5xx() {
+			return totalErros5xx;
+		}
+
+		public void setTotalErros5xx(long totalErros5xx) {
+			this.totalErros5xx = Math.max(0L, totalErros5xx);
+		}
+
 		public double getTempoMedioRespostaMs() {
 			return tempoMedioRespostaMs;
 		}
@@ -985,6 +1105,16 @@ public class ServerMetricsDTO {
 			this.fonte = fonte != null ? fonte : "";
 		}
 
+		public List<ErroHttpDTO> getUltimosErros() {
+			return Collections.unmodifiableList(ultimosErros);
+		}
+
+		public void setUltimosErros(List<ErroHttpDTO> ultimosErros) {
+			this.ultimosErros = ultimosErros != null
+				? new ArrayList<>(ultimosErros)
+				: new ArrayList<>();
+		}
+
 		public JSONObject toJSONObject() {
 			JSONObject json = JSONFactoryUtil.createJSONObject();
 			json.put("totalRequisicoes", totalRequisicoes);
@@ -993,10 +1123,18 @@ public class ServerMetricsDTO {
 			json.put("emAndamento", emAndamento);
 			json.put("picoRequisicoesPorSegundo", picoRequisicoesPorSegundo);
 			json.put("totalErros", totalErros);
+			json.put("totalErros4xx", totalErros4xx);
+			json.put("totalErros5xx", totalErros5xx);
 			json.put("tempoMedioRespostaMs", tempoMedioRespostaMs);
 			json.put("bytesEnviados", bytesEnviados);
 			json.put("bytesRecebidos", bytesRecebidos);
 			json.put("fonte", fonte);
+
+			JSONArray errosArray = JSONFactoryUtil.createJSONArray();
+			for (ErroHttpDTO erro : ultimosErros) {
+				errosArray.put(erro.toJSONObject());
+			}
+			json.put("ultimosErros", errosArray);
 			return json;
 		}
 

@@ -33,8 +33,8 @@ import org.osgi.service.component.annotations.Deactivate;
 import org.osgi.service.component.annotations.Reference;
 
 /**
- * Cliente de fan-out HTTP paralelo para coletar métricas e acionar Garbage
- * Collection em todos os nós Liferay configurados no System Settings.
+ * Cliente de fan-out HTTP paralelo para coletar métricas de todos os nós
+ * Liferay configurados no System Settings.
  */
 @Component(immediate = true, service = ClusterHttpMetricsClient.class)
 public class ClusterHttpMetricsClient {
@@ -109,58 +109,6 @@ public class ClusterHttpMetricsClient {
 		return aggregateCluster(true, snapshots, now);
 	}
 
-	public GcExecutionResult executeGcOnNode(String targetNodeId, String localServerInfo) {
-		if (targetNodeId == null || targetNodeId.trim().isEmpty() || "local".equals(targetNodeId.trim()) ||
-			_configurationProvider == null || !_configurationProvider.isClusterHttpHabilitado()) {
-
-			return executeLocalGc(localServerInfo);
-		}
-
-		String normalizedId = targetNodeId.trim();
-		NodeEndpoint target = findEndpointById(normalizedId);
-
-		if (target == null) {
-			return GcExecutionResult.error(
-				"Nó '" + normalizedId + "' não encontrado na configuração do cluster.");
-		}
-
-		String token = _configurationProvider.getTokenAutenticacao();
-		int timeoutMs = Math.max(5000, _configurationProvider.getTimeoutHttpMs());
-
-		try {
-			HttpResponseResult httpResult = executeHttpPost(target.getGcEndpointUrl(), token, timeoutMs);
-			if (httpResult.statusCode != 200) {
-				return GcExecutionResult.error(
-					"Nó " + target.getNome() + " respondeu HTTP " + httpResult.statusCode +
-						" ao solicitar GC.");
-			}
-
-			JSONObject json = JSONFactoryUtil.createJSONObject(httpResult.body);
-			if (!json.getBoolean("success")) {
-				return GcExecutionResult.error(
-					json.getString("message", "Falha ao executar GC no nó " + target.getNome() + "."));
-			}
-
-			return GcExecutionResult.success(
-				target.getId(),
-				target.getNome(),
-				json.getString("message", "Solicitação de Garbage Collection concluída no nó " + target.getNome() + "."),
-				json.getLong("heapAntesBytes"),
-				json.getLong("heapDepoisBytes"),
-				json.getLong("memoriaLiberadaBytes"),
-				json.getJSONObject("metricas"));
-		}
-		catch (Exception exception) {
-			_log.error("Falha ao solicitar GC remoto no nó " + target.getNome(), exception);
-			return GcExecutionResult.error(
-				"Erro ao comunicar com o nó " + target.getNome() + ": " + extractShortError(exception));
-		}
-	}
-
-	protected void requestLocalGc() {
-		System.gc();
-	}
-
 	protected HttpResponseResult executeHttpGet(String url, String token, int timeoutMs) throws Exception {
 		String cacheBustedUrl = url + (url.contains("?") ? "&" : "?") + "_ts=" + System.currentTimeMillis();
 		HttpRequest.Builder builder = HttpRequest.newBuilder()
@@ -181,54 +129,6 @@ public class ClusterHttpMetricsClient {
 			builder.build(), HttpResponse.BodyHandlers.ofString());
 
 		return new HttpResponseResult(response.statusCode(), response.body());
-	}
-
-	protected HttpResponseResult executeHttpPost(String url, String token, int timeoutMs) throws Exception {
-		HttpRequest.Builder builder = HttpRequest.newBuilder()
-			.uri(URI.create(url))
-			.timeout(Duration.ofMillis(timeoutMs))
-			.header("Accept", "application/json")
-			.header(
-				MonitoramentoSecurityValidator.HEADER_CLUSTER_CLIENT,
-				MonitoramentoSecurityValidator.EXPECTED_CLUSTER_CLIENT)
-			.POST(HttpRequest.BodyPublishers.noBody());
-
-		if (token != null && !token.isEmpty()) {
-			builder.header(MonitoramentoServidorConfigurationProvider.HEADER_TOKEN, token);
-		}
-
-		HttpResponse<String> response = _httpClient.send(
-			builder.build(), HttpResponse.BodyHandlers.ofString());
-
-		return new HttpResponseResult(response.statusCode(), response.body());
-	}
-
-	private GcExecutionResult executeLocalGc(String localServerInfo) {
-		long heapAntes = _localCollector.getCurrentHeapUsedBytes();
-
-		requestLocalGc();
-
-		ServerMetricsDTO metrics = _localCollector.collect(localServerInfo);
-		long heapDepois = metrics.getMemoria().getHeap().getUsadoBytes();
-		long memoriaLiberada = Math.max(0L, heapAntes - heapDepois);
-
-		return GcExecutionResult.success(
-			"local",
-			metrics.getAmbiente().getHostname(),
-			"Solicitação de Garbage Collection concluída.",
-			heapAntes,
-			heapDepois,
-			memoriaLiberada,
-			metrics.toJSONObject());
-	}
-
-	private NodeEndpoint findEndpointById(String nodeId) {
-		for (NodeEndpoint endpoint : _configurationProvider.getNosConfigurados()) {
-			if (endpoint.getId().equals(nodeId)) {
-				return endpoint;
-			}
-		}
-		return null;
 	}
 
 	private ClusterMetricsDTO buildSingleLocalCluster(String localServerInfo, Instant now) {
@@ -515,89 +415,6 @@ public class ClusterHttpMetricsClient {
 		public HttpResponseResult(int statusCode, String body) {
 			this.statusCode = statusCode;
 			this.body = body != null ? body : "";
-		}
-
-	}
-
-	public static final class GcExecutionResult {
-
-		private final boolean success;
-		private final String nodeId;
-		private final String nodeNome;
-		private final String message;
-		private final long heapAntesBytes;
-		private final long heapDepoisBytes;
-		private final long memoriaLiberadaBytes;
-		private final JSONObject metricasJson;
-
-		private GcExecutionResult(
-			boolean success,
-			String nodeId,
-			String nodeNome,
-			String message,
-			long heapAntesBytes,
-			long heapDepoisBytes,
-			long memoriaLiberadaBytes,
-			JSONObject metricasJson) {
-
-			this.success = success;
-			this.nodeId = nodeId;
-			this.nodeNome = nodeNome;
-			this.message = message;
-			this.heapAntesBytes = heapAntesBytes;
-			this.heapDepoisBytes = heapDepoisBytes;
-			this.memoriaLiberadaBytes = memoriaLiberadaBytes;
-			this.metricasJson = metricasJson;
-		}
-
-		public static GcExecutionResult success(
-			String nodeId,
-			String nodeNome,
-			String message,
-			long heapAntesBytes,
-			long heapDepoisBytes,
-			long memoriaLiberadaBytes,
-			JSONObject metricasJson) {
-
-			return new GcExecutionResult(
-				true, nodeId, nodeNome, message, heapAntesBytes, heapDepoisBytes,
-				memoriaLiberadaBytes, metricasJson);
-		}
-
-		public static GcExecutionResult error(String message) {
-			return new GcExecutionResult(false, "", "", message, 0L, 0L, 0L, null);
-		}
-
-		public boolean isSuccess() {
-			return success;
-		}
-
-		public String getNodeId() {
-			return nodeId;
-		}
-
-		public String getNodeNome() {
-			return nodeNome;
-		}
-
-		public String getMessage() {
-			return message;
-		}
-
-		public long getHeapAntesBytes() {
-			return heapAntesBytes;
-		}
-
-		public long getHeapDepoisBytes() {
-			return heapDepoisBytes;
-		}
-
-		public long getMemoriaLiberadaBytes() {
-			return memoriaLiberadaBytes;
-		}
-
-		public JSONObject getMetricasJson() {
-			return metricasJson;
 		}
 
 	}

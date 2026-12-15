@@ -3,7 +3,6 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, tap, throwError, timeout } from 'rxjs';
 import {
 	ClusterMetrics,
-	GcApiResponse,
 	HistoricoPonto,
 	MetricasApiResponse,
 	NodeSnapshot,
@@ -28,12 +27,10 @@ export class MonitoramentoService {
 	readonly historicoPorNo = signal<Record<string, HistoricoPonto[]>>({});
 
 	readonly carregando = signal<boolean>(false);
-	readonly executandoGc = signal<boolean>(false);
 	readonly erro = signal<string | null>(null);
 	readonly latenciaMs = signal<number | null>(null);
 	readonly ultimaAtualizacao = signal<string>('--:--:--');
 	readonly totalColetas = signal<number>(0);
-	readonly ultimoResultadoGc = signal<GcApiResponse | null>(null);
 
 	readonly autoRefreshAtivo = signal<boolean>(true);
 	readonly intervaloMs = signal<number>(5000);
@@ -125,60 +122,8 @@ export class MonitoramentoService {
 		);
 	}
 
-	executarGarbageCollection(nodeId?: string): Observable<GcApiResponse> {
-		const url = this.portletConfig.executarGcUrl;
-
-		if (!url) {
-			const mensagem = 'URL do ResourceCommand de Garbage Collection não configurada.';
-			this.erro.set(mensagem);
-			return throwError(() => new Error(mensagem));
-		}
-
-		const targetNodeId = nodeId ?? this.noSelecionado()?.id ?? '';
-		const inicio = Date.now();
-		this.executandoGc.set(true);
-		this.ultimoResultadoGc.set(null);
-
-		const headers = this.buildSecurityHeaders(false);
-
-		return this.http
-			.post<GcApiResponse>(url, { nodeId: targetNodeId }, { headers })
-			.pipe(
-			tap((response) => {
-				const latencia = Math.max(1, Date.now() - inicio);
-				this.latenciaMs.set(latencia);
-				this.ultimoResultadoGc.set(response);
-
-				if (response?.success) {
-					this.erro.set(null);
-					if (response.cluster) {
-						this.aplicarCluster(response.cluster);
-					} else if (response.metricas) {
-						this.aplicarCluster(this.criarClusterLocalCompat(response.metricas, latencia));
-					}
-				} else {
-					this.erro.set(
-						response?.message || 'Não foi possível solicitar Garbage Collection.'
-					);
-				}
-			}),
-			catchError((err) => {
-				const mensagem =
-					err?.error?.message ||
-					err?.message ||
-					'Erro ao solicitar Garbage Collection no servidor.';
-				this.erro.set(mensagem);
-				return throwError(() => err);
-			}),
-			finalize(() => {
-				this.executandoGc.set(false);
-			})
-		);
-	}
-
 	selecionarNo(nodeId: string): void {
 		this.noSelecionadoId.set(nodeId);
-		this.ultimoResultadoGc.set(null);
 	}
 
 	alternarAutoRefresh(): void {
@@ -189,10 +134,6 @@ export class MonitoramentoService {
 		if (Number.isFinite(ms) && ms >= 1000) {
 			this.intervaloMs.set(ms);
 		}
-	}
-
-	limparResultadoGc(): void {
-		this.ultimoResultadoGc.set(null);
 	}
 
 	aplicarClusterSnapshot(clusterSnapshot: ClusterMetrics): void {
@@ -266,6 +207,18 @@ export class MonitoramentoService {
 
 			const m = no.metricas;
 			const req = m.requisicoes;
+			const ultimosErrosNormalizados = Array.isArray(req?.ultimosErros)
+				? req.ultimosErros.map((item) => ({
+						ocorridoEm: item?.ocorridoEm ?? '',
+						ocorridoEmEpochMs: paraNumeroSeguro(item?.ocorridoEmEpochMs, 0),
+						status: paraNumeroSeguro(item?.status, 500),
+						metodo: item?.metodo || 'HTTP',
+						uri: item?.uri || '/',
+						duracaoMs: paraNumeroSeguro(item?.duracaoMs, 0),
+						mensagem: item?.mensagem ?? ''
+				  }))
+				: [];
+
 			const requisicoesNormalizadas = req
 				? {
 						...req,
@@ -275,9 +228,12 @@ export class MonitoramentoService {
 						emAndamento: paraNumeroSeguro(req.emAndamento, 0),
 						picoRequisicoesPorSegundo: paraNumeroSeguro(req.picoRequisicoesPorSegundo, 0),
 						totalErros: paraNumeroSeguro(req.totalErros, 0),
+						totalErros4xx: paraNumeroSeguro(req.totalErros4xx, 0),
+						totalErros5xx: paraNumeroSeguro(req.totalErros5xx, 0),
 						tempoMedioRespostaMs: paraNumeroSeguro(req.tempoMedioRespostaMs, 0),
 						bytesEnviados: paraNumeroSeguro(req.bytesEnviados, 0),
-						bytesRecebidos: paraNumeroSeguro(req.bytesRecebidos, 0)
+						bytesRecebidos: paraNumeroSeguro(req.bytesRecebidos, 0),
+						ultimosErros: ultimosErrosNormalizados
 				  }
 				: m.requisicoes;
 

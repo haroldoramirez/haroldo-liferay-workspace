@@ -105,10 +105,32 @@ export function criarMetricasMock(overrides?: Partial<ServerMetrics>): ServerMet
 			emAndamento: 4,
 			picoRequisicoesPorSegundo: 42,
 			totalErros: 3,
+			totalErros4xx: 2,
+			totalErros5xx: 1,
 			tempoMedioRespostaMs: 38.4,
 			bytesEnviados: 52428800,
 			bytesRecebidos: 4194304,
-			fonte: 'Tomcat JMX + Filtro HTTP'
+			fonte: 'Tomcat JMX + Filtro HTTP',
+			ultimosErros: [
+				{
+					ocorridoEm: '2026-12-14T12:29:55Z',
+					ocorridoEmEpochMs: 1797251395000,
+					status: 500,
+					metodo: 'POST',
+					uri: '/o/api/processar',
+					duracaoMs: 142,
+					mensagem: 'IllegalStateException: Falha interna'
+				},
+				{
+					ocorridoEm: '2026-12-14T12:29:40Z',
+					ocorridoEmEpochMs: 1797251380000,
+					status: 404,
+					metodo: 'GET',
+					uri: '/web/guest/pagina-inexistente',
+					duracaoMs: 12,
+					mensagem: 'Not Found'
+				}
+			]
 		},
 		garbageCollectors: [
 			{

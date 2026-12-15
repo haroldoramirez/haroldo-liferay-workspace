@@ -31,7 +31,6 @@ describe('AppComponent', () => {
 					provide: PORTLET_CONFIG,
 					useValue: {
 						obterMetricasUrl: '/api/metricas/status',
-						executarGcUrl: '/api/metricas/gc',
 						pageToken: 'tok-pagina-abc',
 						portletNamespace: '_mon_',
 						usuario: {
@@ -67,6 +66,7 @@ describe('AppComponent', () => {
 		expect(fixture.nativeElement.textContent).toContain('Saudável');
 		expect(fixture.nativeElement.textContent).toContain('1/1 nó(s) online');
 		expect(fixture.nativeElement.textContent).toContain('19 req/s');
+		expect(fixture.nativeElement.textContent).not.toContain('Detalhes da JVM');
 		expect(fixture.componentInstance.totalColetas()).toBe(1);
 
 		// Avança 5s -> Coleta #2 (simula erro transitório sob carga)
@@ -129,7 +129,6 @@ describe('AppComponent', () => {
 					provide: PORTLET_CONFIG,
 					useValue: {
 						obterMetricasUrl: '/api/metricas/status',
-						executarGcUrl: '/api/metricas/gc',
 						pageToken: '',
 						portletNamespace: '_mon_',
 						usuario: { autenticado: false, nome: '', email: '' }

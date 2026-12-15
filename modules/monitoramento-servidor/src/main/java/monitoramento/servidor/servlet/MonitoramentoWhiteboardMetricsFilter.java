@@ -25,7 +25,9 @@ import org.osgi.service.component.annotations.Component;
 @Component(
 	immediate = true,
 	property = {
-		"osgi.http.whiteboard.context.select=(osgi.http.whiteboard.context.path=*)",
+		"osgi.http.whiteboard.context.select=(|(osgi.http.whiteboard.context.path=*)(osgi.http.whiteboard.context.name=*))",
+		"osgi.http.whiteboard.filter.dispatcher=REQUEST",
+		"osgi.http.whiteboard.filter.dispatcher=ERROR",
 		"osgi.http.whiteboard.filter.name=Monitoramento Servidor Whiteboard Metrics Filter",
 		"osgi.http.whiteboard.filter.pattern=/*",
 		"service.ranking:Integer=1000"

@@ -7,7 +7,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PortletConfig } from '../models/server-metrics.model';
-import { criarClusterMock, criarMetricasMock } from '../testing/metricas.mock';
+import { criarClusterMock } from '../testing/metricas.mock';
 import { PORTLET_CONFIG } from '../tokens/portlet-config.token';
 import { MonitoramentoService } from './monitoramento.service';
 
@@ -29,7 +29,6 @@ describe('MonitoramentoService', () => {
 					provide: PORTLET_CONFIG,
 					useValue: {
 						obterMetricasUrl: '/api/metricas/status',
-						executarGcUrl: '/api/metricas/gc',
 						pageToken: 'tok-sessao-123',
 						portletNamespace: '_monitoramento_',
 						usuario: { autenticado: true, nome: 'Haroldo', email: 'h@ex.com' },
@@ -73,33 +72,6 @@ describe('MonitoramentoService', () => {
 		expect(service.historico().length).toBe(1);
 		expect(service.historico()[0].requisicoesPorSegundo).toBe(19);
 		expect(service.erro()).toBeNull();
-	});
-
-	it('deve solicitar Garbage Collection via POST enviando o nodeId selecionado', () => {
-		const service = setup();
-		service.aplicarClusterSnapshot(criarClusterMock());
-
-		service.executarGarbageCollection('no-01').subscribe();
-
-		const req = httpTesting!.expectOne('/api/metricas/gc');
-		expect(req.request.method).toBe('POST');
-		expect(req.request.body).toEqual({ nodeId: 'no-01' });
-		expect(req.request.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
-		expect(req.request.headers.get('X-Monitoramento-Page-Token')).toBe('tok-sessao-123');
-		req.flush({
-			success: true,
-			nodeId: 'no-01',
-			nodeNome: 'Nó 01',
-			message: 'GC concluído.',
-			heapAntesBytes: 1500000000,
-			heapDepoisBytes: 1073741824,
-			memoriaLiberadaBytes: 426258176,
-			cluster: criarClusterMock(),
-			metricas: criarMetricasMock()
-		});
-
-		expect(service.ultimoResultadoGc()?.memoriaLiberadaBytes).toBe(426258176);
-		expect(service.executandoGc()).toBe(false);
 	});
 
 	it('deve retornar erro quando URL de métricas não estiver configurada', () => {

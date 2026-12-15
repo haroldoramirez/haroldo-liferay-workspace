@@ -17,7 +17,6 @@ import monitoramento.servidor.configuration.MonitoramentoServidorConfigurationPr
 import monitoramento.servidor.configuration.MonitoramentoServidorConfigurationProvider.NodeEndpoint;
 import monitoramento.servidor.dto.ClusterMetricsDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO;
-import monitoramento.servidor.service.ClusterHttpMetricsClient.GcExecutionResult;
 import monitoramento.servidor.testutil.InMemoryJSONFactory;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -135,40 +134,6 @@ class ClusterHttpMetricsClientTest {
 		assertEquals(18500L, cluster.getResumoCluster().getRequisicoesTotalCluster());
 		assertEquals(6200L, cluster.getResumoCluster().getRequisicoesUltimoMinutoTotal());
 		assertEquals(14, cluster.getResumoCluster().getRequisicoesEmAndamentoTotal());
-	}
-
-	@Test
-	void deveAcionarGcRemotoEmNoEspecificoDoCluster() {
-		MonitoramentoServidorConfigurationProvider config = new MonitoramentoServidorConfigurationProvider();
-		config.applyValues(
-			true,
-			new String[] { "Nó 01|http://10.0.0.11:8080", "Nó 02|http://10.0.0.12:8080" },
-			"secret",
-			3000);
-
-		ClusterHttpMetricsClient client = new ClusterHttpMetricsClient(mock(ServerMetricsCollector.class), config) {
-			@Override
-			protected HttpResponseResult executeHttpPost(String url, String token, int timeoutMs) {
-				assertEquals("http://10.0.0.12:8080/o/monitoramento-servidor-node/gc", url);
-				assertEquals("secret", token);
-
-				JSONObject body = JSONFactoryUtil.createJSONObject();
-				body.put("success", true);
-				body.put("message", "GC remoto OK");
-				body.put("heapAntesBytes", 800_000_000L);
-				body.put("heapDepoisBytes", 500_000_000L);
-				body.put("memoriaLiberadaBytes", 300_000_000L);
-				body.put("metricas", new ServerMetricsDTO().toJSONObject());
-				return new HttpResponseResult(200, body.toString());
-			}
-		};
-
-		GcExecutionResult result = client.executeGcOnNode("no-02", null);
-
-		assertTrue(result.isSuccess());
-		assertEquals("no-02", result.getNodeId());
-		assertEquals("Nó 02", result.getNodeNome());
-		assertEquals(300_000_000L, result.getMemoriaLiberadaBytes());
 	}
 
 	@Test

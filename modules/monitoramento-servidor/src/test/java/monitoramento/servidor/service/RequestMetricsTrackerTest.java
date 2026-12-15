@@ -95,4 +95,40 @@ class RequestMetricsTrackerTest {
 		assertEquals(0L, coleta3.getRequisicoesPorSegundo());
 	}
 
+	@Test
+	void deveArmazenarUltimosErros4xxE5xxComLimiteEOrdemMaisRecentePrimeiro() {
+		RequestMetricsTracker tracker = new RequestMetricsTracker();
+		long t0 = 1_797_250_000_000L;
+
+		for (int i = 1; i <= 60; i++) {
+			int status = (i % 2 == 0) ? 500 : 404;
+			tracker.onRequestStartAt(t0 + i * 100L);
+			tracker.onRequestEndAt(
+				25L,
+				status,
+				"GET",
+				"/web/guest/pagina-" + i + "?token=segredo",
+				status == 500 ? "IllegalStateException: Falha #" + i : "",
+				t0 + i * 100L);
+		}
+
+		RequestMetricsTracker.Snapshot snap = tracker.snapshotAt(t0 + 7000L);
+
+		assertEquals(60L, snap.getTotalErros());
+		assertEquals(30L, snap.getTotalErros4xx());
+		assertEquals(30L, snap.getTotalErros5xx());
+		assertEquals(RequestMetricsTracker.MAX_RECENT_ERRORS, snap.getUltimosErros().size());
+
+		RequestMetricsTracker.HttpErrorEntry maisRecente = snap.getUltimosErros().get(0);
+		assertEquals(500, maisRecente.getStatus());
+		assertEquals("GET", maisRecente.getMetodo());
+		assertEquals("/web/guest/pagina-60", maisRecente.getUri());
+		assertEquals("IllegalStateException: Falha #60", maisRecente.getMensagem());
+
+		RequestMetricsTracker.HttpErrorEntry anterior = snap.getUltimosErros().get(1);
+		assertEquals(404, anterior.getStatus());
+		assertEquals("/web/guest/pagina-59", anterior.getUri());
+		assertEquals("Not Found", anterior.getMensagem());
+	}
+
 }

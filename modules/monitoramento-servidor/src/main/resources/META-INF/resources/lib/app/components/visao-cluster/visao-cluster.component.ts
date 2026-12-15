@@ -14,13 +14,14 @@ import {
 	nivelPorPercentual
 } from '../../utils/formatters.util';
 import { GraficoLinhaComponent } from '../grafico-linha/grafico-linha.component';
+import { ModalErrosNoComponent } from '../modal-erros-no/modal-erros-no.component';
 
 type FiltroNos = 'TODOS' | 'ONLINE' | 'ALERTA' | 'OFFLINE';
 
 @Component({
 	selector: 'app-visao-cluster',
 	standalone: true,
-	imports: [GraficoLinhaComponent],
+	imports: [GraficoLinhaComponent, ModalErrosNoComponent],
 	templateUrl: './visao-cluster.component.html',
 	styleUrl: './visao-cluster.component.css'
 })
@@ -32,6 +33,15 @@ export class VisaoClusterComponent {
 	readonly historicoCluster = this.monitoramentoService.historicoCluster;
 	readonly carregando = this.monitoramentoService.carregando;
 	readonly filtroAtivo = signal<FiltroNos>('TODOS');
+	readonly noModalErrosId = signal<string | null>(null);
+
+	readonly noModalErros = computed<NodeSnapshot | null>(() => {
+		const id = this.noModalErrosId();
+		if (!id) {
+			return null;
+		}
+		return this.cluster()?.nos.find((n) => n.id === id) ?? null;
+	});
 
 	readonly nosFiltrados = computed<NodeSnapshot[]>(() => {
 		const lista = this.cluster()?.nos ?? [];
@@ -101,6 +111,14 @@ export class VisaoClusterComponent {
 	inspecionarNo(nodeId: string): void {
 		this.monitoramentoService.selecionarNo(nodeId);
 		this.router.navigate(['/no']);
+	}
+
+	abrirModalErros(nodeId: string): void {
+		this.noModalErrosId.set(nodeId);
+	}
+
+	fecharModalErros(): void {
+		this.noModalErrosId.set(null);
 	}
 
 	labelStatus(status: string): string {

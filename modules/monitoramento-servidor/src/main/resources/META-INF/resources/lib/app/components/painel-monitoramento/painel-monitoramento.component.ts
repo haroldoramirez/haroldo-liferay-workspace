@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { SerieGrafico } from '../../models/server-metrics.model';
 import { MonitoramentoService } from '../../services/monitoramento.service';
 import {
@@ -13,12 +13,13 @@ import {
 	nivelPorPercentual
 } from '../../utils/formatters.util';
 import { GraficoLinhaComponent } from '../grafico-linha/grafico-linha.component';
+import { ModalErrosNoComponent } from '../modal-erros-no/modal-erros-no.component';
 import { SeletorNoComponent } from '../seletor-no/seletor-no.component';
 
 @Component({
 	selector: 'app-painel-monitoramento',
 	standalone: true,
-	imports: [GraficoLinhaComponent, SeletorNoComponent],
+	imports: [GraficoLinhaComponent, ModalErrosNoComponent, SeletorNoComponent],
 	templateUrl: './painel-monitoramento.component.html',
 	styleUrl: './painel-monitoramento.component.css'
 })
@@ -29,6 +30,11 @@ export class PainelMonitoramentoComponent {
 	readonly metricas = this.monitoramentoService.metricas;
 	readonly historico = this.monitoramentoService.historico;
 	readonly carregando = this.monitoramentoService.carregando;
+	readonly modalErrosAberta = signal<boolean>(false);
+
+	readonly noModalErros = computed(() =>
+		this.modalErrosAberta() ? this.noSelecionado() : null
+	);
 
 	readonly rotulosHistorico = computed(() =>
 		this.historico().map((ponto) => ponto.rotulo)
@@ -122,6 +128,14 @@ export class PainelMonitoramentoComponent {
 		}
 		return '#0b5fff';
 	});
+
+	abrirModalErros(): void {
+		this.modalErrosAberta.set(true);
+	}
+
+	fecharModalErros(): void {
+		this.modalErrosAberta.set(false);
+	}
 
 	formatarLoadAverage(valor: number | undefined): string {
 		if (valor === undefined || valor < 0) {

@@ -27,8 +27,7 @@ import org.osgi.service.component.annotations.Reference;
 
 /**
  * Endpoint HTTP interno (OSGi HTTP Whiteboard) exposto em cada nó Liferay sob
- * /o/monitoramento-servidor-node/metrics (GET) e
- * /o/monitoramento-servidor-node/gc (POST), em prefixo separado do
+ * /o/monitoramento-servidor-node/metrics (GET), em prefixo separado do
  * Web-ContextPath do portlet para evitar colisão com o WAB.
  */
 @Component(
@@ -100,57 +99,6 @@ public class MonitoramentoNodeServlet extends HttpServlet {
 				HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
 				"Falha ao coletar métricas locais do nó.");
 		}
-	}
-
-	@Override
-	protected void doPost(HttpServletRequest request, HttpServletResponse response)
-		throws IOException {
-
-		if (!authorize(request, response)) {
-			return;
-		}
-
-		String pathInfo = request.getPathInfo();
-		String requestUri = request.getRequestURI();
-		boolean isGcPath =
-			"/gc".equals(pathInfo) ||
-			(requestUri != null && requestUri.endsWith("/gc"));
-
-		if (!isGcPath) {
-			writeError(response, HttpServletResponse.SC_NOT_FOUND, "Endpoint interno não encontrado.");
-			return;
-		}
-
-		try {
-			long heapAntes = _collector.getCurrentHeapUsedBytes();
-
-			requestGarbageCollection();
-
-			ServerMetricsDTO metrics = _collector.collect(resolveServerInfo(request));
-			long heapDepois = metrics.getMemoria().getHeap().getUsadoBytes();
-			long memoriaLiberada = Math.max(0L, heapAntes - heapDepois);
-
-			JSONObject payload = JSONFactoryUtil.createJSONObject();
-			payload.put("success", true);
-			payload.put("message", "Solicitação de Garbage Collection concluída no nó.");
-			payload.put("heapAntesBytes", heapAntes);
-			payload.put("heapDepoisBytes", heapDepois);
-			payload.put("memoriaLiberadaBytes", memoriaLiberada);
-			payload.put("metricas", metrics.toJSONObject());
-
-			writeJson(response, HttpServletResponse.SC_OK, payload);
-		}
-		catch (Exception exception) {
-			_log.error("Erro ao solicitar GC no endpoint interno do nó.", exception);
-			writeError(
-				response,
-				HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-				"Falha ao solicitar Garbage Collection no nó.");
-		}
-	}
-
-	protected void requestGarbageCollection() {
-		System.gc();
 	}
 
 	private boolean authorize(HttpServletRequest request, HttpServletResponse response)

@@ -28,10 +28,6 @@ async function mountAngularApp(config?: Partial<PortletConfig>) {
 			config?.obterMetricasUrl ||
 			hostElement.getAttribute('data-obter-metricas-url') ||
 			'',
-		executarGcUrl:
-			config?.executarGcUrl ||
-			hostElement.getAttribute('data-executar-gc-url') ||
-			'',
 		pageToken:
 			config?.pageToken ||
 			hostElement.getAttribute('data-page-token') ||

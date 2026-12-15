@@ -9,7 +9,6 @@ export interface UsuarioAutenticado {
 
 export interface PortletConfig {
 	obterMetricasUrl: string;
-	executarGcUrl: string;
 	pageToken: string;
 	portletNamespace: string;
 	usuario: UsuarioAutenticado;
@@ -93,6 +92,16 @@ export interface ClassesMetricas {
 	descarregadas: number;
 }
 
+export interface ErroHttpMetricas {
+	ocorridoEm: string;
+	ocorridoEmEpochMs: number;
+	status: number;
+	metodo: string;
+	uri: string;
+	duracaoMs: number;
+	mensagem: string;
+}
+
 export interface RequisicoesMetricas {
 	totalRequisicoes: number;
 	requisicoesPorSegundo: number;
@@ -100,10 +109,13 @@ export interface RequisicoesMetricas {
 	emAndamento: number;
 	picoRequisicoesPorSegundo: number;
 	totalErros: number;
+	totalErros4xx?: number;
+	totalErros5xx?: number;
 	tempoMedioRespostaMs: number;
 	bytesEnviados: number;
 	bytesRecebidos: number;
 	fonte: string;
+	ultimosErros?: ErroHttpMetricas[];
 }
 
 export interface GarbageCollectorMetricas {
@@ -186,18 +198,6 @@ export interface ClusterMetrics {
 export interface MetricasApiResponse {
 	success: boolean;
 	message: string;
-	cluster?: ClusterMetrics;
-	metricas?: ServerMetrics;
-}
-
-export interface GcApiResponse {
-	success: boolean;
-	nodeId?: string;
-	nodeNome?: string;
-	message: string;
-	heapAntesBytes?: number;
-	heapDepoisBytes?: number;
-	memoriaLiberadaBytes?: number;
 	cluster?: ClusterMetrics;
 	metricas?: ServerMetrics;
 }

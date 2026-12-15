@@ -1,0 +1,146 @@
+@if (no(); as node) {
+	<div class="modal-backdrop fade show" aria-hidden="true"></div>
+	<div
+		class="modal fade show d-block"
+		tabindex="-1"
+		role="dialog"
+		aria-modal="true"
+		[attr.aria-label]="'Últimos erros HTTP do nó ' + node.nome"
+		(click)="aoClicarBackdrop($event)">
+		<div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+			<div class="modal-content shadow">
+				<div class="modal-header bg-light">
+					<div>
+						<h4 class="modal-title h5 font-weight-bold mb-1">
+							Últimos Erros HTTP — {{ node.nome }}
+						</h4>
+						<div class="small text-muted">
+							@if (node.metricas?.ambiente?.hostname) {
+								<span class="mr-2">{{ node.metricas!.ambiente.hostname }}</span>
+							}
+							<span class="badge badge-secondary mr-1">
+								Total acumulado: {{ formatarNumeroCompacto(totalErrosAcumulado()) }}
+							</span>
+							<span class="badge badge-warning mr-1">
+								4xx: {{ formatarNumeroCompacto(total4xx()) }}
+							</span>
+							<span class="badge badge-danger mr-1">
+								5xx: {{ formatarNumeroCompacto(total5xx()) }}
+							</span>
+							<span class="badge badge-light border">
+								Exibindo até 50 últimos registrados
+							</span>
+						</div>
+					</div>
+					<button
+						type="button"
+						class="close"
+						aria-label="Fechar modal de erros"
+						(click)="fecharModal()">
+						<span aria-hidden="true">&times;</span>
+					</button>
+				</div>
+
+				<div class="modal-body">
+					<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+						<div class="btn-group btn-group-sm" role="group" aria-label="Filtrar erros por faixa de status HTTP">
+							<button
+								type="button"
+								class="btn"
+								[class.btn-primary]="filtroStatus() === 'TODOS'"
+								[class.btn-outline-secondary]="filtroStatus() !== 'TODOS'"
+								(click)="definirFiltro('TODOS')">
+								Todos ({{ todosErros().length }})
+							</button>
+							<button
+								type="button"
+								class="btn"
+								[class.btn-warning]="filtroStatus() === '4XX'"
+								[class.btn-outline-secondary]="filtroStatus() !== '4XX'"
+								(click)="definirFiltro('4XX')">
+								4xx Cliente ({{ qtd4xxNaLista() }})
+							</button>
+							<button
+								type="button"
+								class="btn"
+								[class.btn-danger]="filtroStatus() === '5XX'"
+								[class.btn-outline-secondary]="filtroStatus() !== '5XX'"
+								(click)="definirFiltro('5XX')">
+								5xx Servidor ({{ qtd5xxNaLista() }})
+							</button>
+						</div>
+
+						<small class="text-muted mt-1 mt-sm-0">
+							Ordenado do mais recente para o mais antigo (sem parâmetros de query por segurança)
+						</small>
+					</div>
+
+					@if (errosFiltrados().length > 0) {
+						<div class="table-responsive">
+							<table class="table table-sm table-hover table-bordered mb-0">
+								<thead class="thead-light">
+									<tr>
+										<th class="text-nowrap">Data / Hora</th>
+										<th class="text-center text-nowrap">Status</th>
+										<th class="text-center text-nowrap">Método</th>
+										<th>URI / Endpoint</th>
+										<th class="text-right text-nowrap">Duração</th>
+										<th>Detalhes</th>
+									</tr>
+								</thead>
+								<tbody>
+									@for (erro of errosFiltrados(); track erro.ocorridoEmEpochMs + '-' + erro.status + '-' + erro.uri + '-' + $index) {
+										<tr>
+											<td class="text-nowrap small text-muted align-middle">
+												{{ formatarDataHora(erro.ocorridoEm) }}
+											</td>
+											<td class="text-center align-middle text-nowrap">
+												<span
+													class="badge badge-pill"
+													[class]="'badge badge-pill ' + classeBadgeStatus(erro.status)">
+													{{ erro.status }}
+												</span>
+											</td>
+											<td class="text-center align-middle text-nowrap">
+												<span class="badge badge-light border">{{ erro.metodo }}</span>
+											</td>
+											<td class="align-middle text-break small">
+												<code>{{ erro.uri }}</code>
+											</td>
+											<td class="text-right align-middle text-nowrap small">
+												{{ erro.duracaoMs }} ms
+											</td>
+											<td class="align-middle small text-break">
+												{{ erro.mensagem || '—' }}
+											</td>
+										</tr>
+									}
+								</tbody>
+							</table>
+						</div>
+					} @else if (todosErros().length === 0 && totalErrosAcumulado() > 0) {
+						<div class="alert alert-info mb-0" role="status">
+							<strong>{{ formatarNumeroCompacto(totalErrosAcumulado()) }} erro(s) contabilizado(s) pelo Tomcat JMX,</strong>
+							porém nenhum erro recente foi capturado pelos filtros HTTP após a inicialização do módulo neste nó.
+							Novos erros 4xx/5xx passarão a aparecer automaticamente nesta lista.
+						</div>
+					} @else if (todosErros().length === 0) {
+						<div class="alert alert-success mb-0" role="status">
+							Nenhum erro HTTP (4xx/5xx) registrado neste nó.
+						</div>
+					} @else {
+						<div class="alert alert-light border text-muted text-center mb-0" role="status">
+							Nenhum erro encontrado para o filtro selecionado.
+						</div>
+					}
+				</div>
+
+				<div class="modal-footer bg-light">
+					<button type="button" class="btn btn-sm btn-secondary" (click)="fecharModal()">
+						Fechar
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+}

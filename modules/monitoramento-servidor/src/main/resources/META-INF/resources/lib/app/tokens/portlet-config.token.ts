@@ -5,7 +5,6 @@ export const PORTLET_CONFIG = new InjectionToken<PortletConfig>('PORTLET_CONFIG'
 	providedIn: 'root',
 	factory: () => ({
 		obterMetricasUrl: '',
-		executarGcUrl: '',
 		pageToken: '',
 		portletNamespace: '',
 		usuario: {
