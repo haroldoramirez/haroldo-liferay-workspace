@@ -1,218 +1,223 @@
-<div class="cadastro-card">
-	<div class="cadastro-header">
-		<h2 class="cadastro-title">POC - Formulário de Cadastro em Angular 21 Zoneless</h2>
-		<p class="cadastro-subtitle">
+<div class="card shadow-sm">
+	<div class="card-header bg-white">
+		<h2 class="h4 card-title mb-1">POC - Formulário de Cadastro em Angular 21 Zoneless</h2>
+		<p class="card-subtitle text-muted small mb-0">
 			Preencha os dados abaixo para enviar ao backend do portlet Liferay.
 		</p>
 	</div>
 
-	<form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="cadastro-form">
-		<div class="form-group">
-			<label for="nomeRazaoSocial" class="form-label">
-				Nome / Razão Social <span class="required">*</span>
-			</label>
-			<input
-				id="nomeRazaoSocial"
-				type="text"
-				formControlName="nomeRazaoSocial"
-				class="form-control"
-				[class.is-invalid]="campoInvalido('nomeRazaoSocial')"
-				placeholder="Ex.: Maria Silva ou Empresa Exemplo Ltda"
-				maxlength="150"
-				autocomplete="name"
-			/>
-			@if (obterErroCampo('nomeRazaoSocial'); as erro) {
-				<span class="error-feedback">{{ erro }}</span>
-			}
-		</div>
-
-		<div class="form-row">
+	<div class="card-body">
+		<form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
 			<div class="form-group">
-				<label for="cpfCnpj" class="form-label">
-					CPF / CNPJ <span class="required">*</span>
+				<label for="nomeRazaoSocial" class="font-weight-bold">
+					Nome / Razão Social <span class="text-danger">*</span>
 				</label>
 				<input
-					id="cpfCnpj"
+					id="nomeRazaoSocial"
 					type="text"
-					formControlName="cpfCnpj"
-					(input)="onCpfCnpjInput($event)"
+					formControlName="nomeRazaoSocial"
 					class="form-control"
-					[class.is-invalid]="campoInvalido('cpfCnpj')"
-					placeholder="000.000.000-00 ou 00.000.000/0000-00"
-					maxlength="18"
-					inputmode="numeric"
+					[class.is-invalid]="campoInvalido('nomeRazaoSocial')"
+					placeholder="Ex.: Maria Silva ou Empresa Exemplo Ltda"
+					maxlength="150"
+					autocomplete="name"
 				/>
-				@if (obterErroCampo('cpfCnpj'); as erro) {
-					<span class="error-feedback">{{ erro }}</span>
+				@if (obterErroCampo('nomeRazaoSocial'); as erro) {
+					<div class="invalid-feedback d-block">{{ erro }}</div>
 				}
 			</div>
 
-			<div class="form-group">
-				<label for="telefone" class="form-label">
-					Telefone <span class="required">*</span>
-				</label>
-				<input
-					id="telefone"
-					type="tel"
-					formControlName="telefone"
-					(input)="onTelefoneInput($event)"
-					class="form-control"
-					[class.is-invalid]="campoInvalido('telefone')"
-					placeholder="(00) 00000-0000"
-					maxlength="15"
-					inputmode="numeric"
-					autocomplete="tel"
-				/>
-				@if (obterErroCampo('telefone'); as erro) {
-					<span class="error-feedback">{{ erro }}</span>
-				}
-			</div>
-		</div>
-
-		<div class="form-row">
-			<div class="form-group">
-				<label for="dataNascimento" class="form-label">
-					Data de Nascimento <span class="required">*</span>
-				</label>
-				<input
-					id="dataNascimento"
-					type="date"
-					formControlName="dataNascimento"
-					class="form-control"
-					[class.is-invalid]="campoInvalido('dataNascimento')"
-					[max]="dataMaxima"
-				/>
-				@if (obterErroCampo('dataNascimento'); as erro) {
-					<span class="error-feedback">{{ erro }}</span>
-				}
-			</div>
-
-			<div class="form-group">
-				<label for="estado" class="form-label">
-					Estado <span class="required">*</span>
-				</label>
-				<select
-					id="estado"
-					formControlName="estado"
-					class="form-control"
-					[class.is-invalid]="campoInvalido('estado')"
-					[attr.disabled]="carregandoEstados() ? '' : null"
-				>
-					@if (carregandoEstados()) {
-						<option value="">Carregando estados...</option>
-					} @else if (erroEstados()) {
-						<option value="">Erro ao carregar estados</option>
-					} @else {
-						<option value="">Selecione um estado</option>
-						@for (estado of estados(); track estado.sigla) {
-							<option [value]="estado.sigla">
-								{{ estado.nome }} ({{ estado.sigla }})
-							</option>
-						}
+			<div class="form-row">
+				<div class="form-group col-md-6">
+					<label for="cpfCnpj" class="font-weight-bold">
+						CPF / CNPJ <span class="text-danger">*</span>
+					</label>
+					<input
+						id="cpfCnpj"
+						type="text"
+						formControlName="cpfCnpj"
+						(input)="onCpfCnpjInput($event)"
+						class="form-control"
+						[class.is-invalid]="campoInvalido('cpfCnpj')"
+						placeholder="000.000.000-00 ou 00.000.000/0000-00"
+						maxlength="18"
+						inputmode="numeric"
+					/>
+					@if (obterErroCampo('cpfCnpj'); as erro) {
+						<div class="invalid-feedback d-block">{{ erro }}</div>
 					}
-				</select>
-				@if (obterErroCampo('estado'); as erro) {
-					<span class="error-feedback">{{ erro }}</span>
-				}
-			</div>
-		</div>
+				</div>
 
-		@if (erroEstados(); as erroApiEstados) {
-			<div class="alert alert-danger alert-estados" role="alert">
-				<strong>Erro ao carregar Estados:</strong> {{ erroApiEstados }}
+				<div class="form-group col-md-6">
+					<label for="telefone" class="font-weight-bold">
+						Telefone <span class="text-danger">*</span>
+					</label>
+					<input
+						id="telefone"
+						type="tel"
+						formControlName="telefone"
+						(input)="onTelefoneInput($event)"
+						class="form-control"
+						[class.is-invalid]="campoInvalido('telefone')"
+						placeholder="(00) 00000-0000"
+						maxlength="15"
+						inputmode="numeric"
+						autocomplete="tel"
+					/>
+					@if (obterErroCampo('telefone'); as erro) {
+						<div class="invalid-feedback d-block">{{ erro }}</div>
+					}
+				</div>
+			</div>
+
+			<div class="form-row">
+				<div class="form-group col-md-6">
+					<label for="dataNascimento" class="font-weight-bold">
+						Data de Nascimento <span class="text-danger">*</span>
+					</label>
+					<input
+						id="dataNascimento"
+						type="date"
+						formControlName="dataNascimento"
+						class="form-control"
+						[class.is-invalid]="campoInvalido('dataNascimento')"
+						[max]="dataMaxima"
+					/>
+					@if (obterErroCampo('dataNascimento'); as erro) {
+						<div class="invalid-feedback d-block">{{ erro }}</div>
+					}
+				</div>
+
+				<div class="form-group col-md-6">
+					<label for="estado" class="font-weight-bold">
+						Estado <span class="text-danger">*</span>
+					</label>
+					<select
+						id="estado"
+						formControlName="estado"
+						class="form-control"
+						[class.is-invalid]="campoInvalido('estado')"
+						[attr.disabled]="carregandoEstados() ? '' : null"
+					>
+						@if (carregandoEstados()) {
+							<option value="">Carregando estados...</option>
+						} @else if (erroEstados()) {
+							<option value="">Erro ao carregar estados</option>
+						} @else {
+							<option value="">Selecione um estado</option>
+							@for (estado of estados(); track estado.sigla) {
+								<option [value]="estado.sigla">
+									{{ estado.nome }} ({{ estado.sigla }})
+								</option>
+							}
+						}
+					</select>
+					@if (obterErroCampo('estado'); as erro) {
+						<div class="invalid-feedback d-block">{{ erro }}</div>
+					}
+				</div>
+			</div>
+
+			@if (erroEstados(); as erroApiEstados) {
+				<div class="alert alert-danger alert-estados" role="alert">
+					<strong>Erro ao carregar Estados:</strong> {{ erroApiEstados }}
+				</div>
+			}
+
+			<div class="d-flex flex-wrap align-items-center pt-2">
+				<button type="submit" class="btn btn-primary mr-2 mb-2" [disabled]="enviando()">
+					@if (enviando()) {
+						<span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span>
+						Enviando...
+					} @else {
+						Enviar Cadastro
+					}
+				</button>
+
+				<button
+					type="button"
+					class="btn btn-secondary mr-2 mb-2"
+					(click)="limpar()"
+					[disabled]="enviando()"
+				>
+					Limpar
+				</button>
+
+				<button
+					type="button"
+					class="btn btn-outline-primary ml-auto mb-2 btn-route-test"
+					(click)="irParaTesteRotas()"
+					[disabled]="enviando()"
+				>
+					Testar Rotas
+				</button>
+			</div>
+		</form>
+
+		@if (mensagemSucesso(); as sucesso) {
+			<div class="alert alert-success mt-3 mb-0" role="alert">
+				<strong>Sucesso:</strong> {{ sucesso }}
+				@if (hashRequisicao(); as hash) {
+					<div class="mt-2">
+						<small class="d-block font-weight-bold mb-1">Hash da Requisição:</small>
+						<code class="d-inline-block p-1 bg-white border rounded text-break">{{ hash }}</code>
+					</div>
+				}
+				@if (dadosRetornados(); as dados) {
+					<ul class="mt-2 mb-0 pl-3">
+						<li><strong>Nome / Razão Social:</strong> {{ dados.nomeRazaoSocial }}</li>
+						<li><strong>CPF / CNPJ:</strong> {{ dados.cpfCnpj }}</li>
+						<li><strong>Telefone:</strong> {{ dados.telefone }}</li>
+						<li><strong>Data de Nascimento:</strong> {{ dados.dataNascimento }}</li>
+						<li><strong>Estado:</strong> {{ dados.estado }}</li>
+					</ul>
+				}
 			</div>
 		}
 
-		<div class="form-actions">
-			<button type="submit" class="btn btn-primary" [disabled]="enviando()">
-				@if (enviando()) {
-					Enviando...
-				} @else {
-					Enviar Cadastro
+		@if (mensagemErro(); as erro) {
+			<div class="alert alert-danger mt-3 mb-0" role="alert">
+				<strong>Erro:</strong> {{ erro }}
+				@if (hashRequisicao(); as hash) {
+					<div class="mt-2">
+						<small class="d-block font-weight-bold mb-1">Hash da Requisição:</small>
+						<code class="d-inline-block p-1 bg-white border rounded text-break">{{ hash }}</code>
+					</div>
 				}
-			</button>
-
-			<button
-				type="button"
-				class="btn btn-secondary"
-				(click)="limpar()"
-				[disabled]="enviando()"
-			>
-				Limpar
-			</button>
-
-			<button
-				type="button"
-				class="btn btn-outline-primary btn-route-test"
-				(click)="irParaTesteRotas()"
-				[disabled]="enviando()"
-			>
-				Testar Rotas
-			</button>
-		</div>
-	</form>
-
-	@if (mensagemSucesso(); as sucesso) {
-		<div class="alert alert-success" role="alert">
-			<strong>Sucesso:</strong> {{ sucesso }}
-			@if (hashRequisicao(); as hash) {
-				<div class="hash-box">
-					<span class="hash-label">Hash da Requisição:</span>
-					<code class="hash-value">{{ hash }}</code>
-				</div>
-			}
-			@if (dadosRetornados(); as dados) {
-				<ul class="response-summary">
-					<li><strong>Nome / Razão Social:</strong> {{ dados.nomeRazaoSocial }}</li>
-					<li><strong>CPF / CNPJ:</strong> {{ dados.cpfCnpj }}</li>
-					<li><strong>Telefone:</strong> {{ dados.telefone }}</li>
-					<li><strong>Data de Nascimento:</strong> {{ dados.dataNascimento }}</li>
-					<li><strong>Estado:</strong> {{ dados.estado }}</li>
-				</ul>
-			}
-		</div>
-	}
-
-	@if (mensagemErro(); as erro) {
-		<div class="alert alert-danger" role="alert">
-			<strong>Erro:</strong> {{ erro }}
-			@if (hashRequisicao(); as hash) {
-				<div class="hash-box">
-					<span class="hash-label">Hash da Requisição:</span>
-					<code class="hash-value">{{ hash }}</code>
-				</div>
-			}
-		</div>
-	}
+			</div>
+		}
+	</div>
 </div>
 
 @if (enviando() || carregandoEstados()) {
+	<div class="modal-backdrop fade show"></div>
 	<div
-		class="fullscreen-loader-overlay"
+		class="modal fade show d-block fullscreen-loader-overlay"
+		tabindex="-1"
 		role="status"
 		aria-live="assertive"
 		aria-busy="true"
 		[attr.aria-label]="enviando() ? 'Enviando dados do cadastro' : 'Carregando estados brasileiros'"
 	>
-		<div class="fullscreen-loader-box">
-			<div class="loader-rings" aria-hidden="true">
-				<span class="loader-ring loader-ring-outer"></span>
-				<span class="loader-ring loader-ring-inner"></span>
-				<span class="loader-core"></span>
-			</div>
-			@if (enviando()) {
-				<h3 class="loader-title">Enviando cadastro...</h3>
-				<p class="loader-subtitle">
-					Aguarde enquanto processamos seus dados no servidor Liferay.
-				</p>
-			} @else {
-				<h3 class="loader-title">Carregando estados...</h3>
-				<p class="loader-subtitle">
-					Aguarde enquanto buscamos os estados brasileiros no servidor Liferay.
-				</p>
-			}
-			<div class="loader-progress-track" aria-hidden="true">
-				<div class="loader-progress-bar"></div>
+		<div class="modal-dialog modal-dialog-centered modal-sm">
+			<div class="modal-content shadow">
+				<div class="modal-body text-center p-4">
+					<div class="spinner-border text-primary mb-3" role="status" aria-hidden="true"></div>
+					@if (enviando()) {
+						<h3 class="h5 mb-2">Enviando cadastro...</h3>
+						<p class="text-muted small mb-3">
+							Aguarde enquanto processamos seus dados no servidor Liferay.
+						</p>
+					} @else {
+						<h3 class="h5 mb-2">Carregando estados...</h3>
+						<p class="text-muted small mb-3">
+							Aguarde enquanto buscamos os estados brasileiros no servidor Liferay.
+						</p>
+					}
+					<div class="progress" aria-hidden="true">
+						<div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
+					</div>
+				</div>
 			</div>
 		</div>
 	</div>

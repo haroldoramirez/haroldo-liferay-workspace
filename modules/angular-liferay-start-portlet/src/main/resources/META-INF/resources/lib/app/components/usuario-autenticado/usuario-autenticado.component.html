@@ -1,12 +1,21 @@
 @if (autenticado()) {
-	<div class="usuario-banner" role="region" aria-label="Usuário autenticado">
-		<div class="usuario-avatar" aria-hidden="true">{{ iniciais() }}</div>
-		<div class="usuario-dados">
-			<div class="usuario-topo">
-				<span class="usuario-badge">Usuário autenticado</span>
+	<div
+		class="alert alert-info d-flex align-items-center mb-3 usuario-banner"
+		role="region"
+		aria-label="Usuário autenticado"
+	>
+		<span
+			class="sticker sticker-primary sticker-circle sticker-lg mr-3 flex-shrink-0 font-weight-bold usuario-avatar"
+			aria-hidden="true"
+		>
+			{{ iniciais() }}
+		</span>
+		<div class="flex-grow-1">
+			<div>
+				<span class="badge badge-primary text-uppercase mb-1">Usuário autenticado</span>
 			</div>
-			<div class="usuario-nome">{{ usuario().nome }}</div>
-			<div class="usuario-email">{{ usuario().email }}</div>
+			<div class="font-weight-bold text-dark">{{ usuario().nome }}</div>
+			<div class="small text-muted text-break">{{ usuario().email }}</div>
 		</div>
 	</div>
 }

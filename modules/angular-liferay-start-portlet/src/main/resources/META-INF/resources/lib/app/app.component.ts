@@ -7,7 +7,7 @@ import { UsuarioAutenticadoComponent } from './components/usuario-autenticado/us
 	standalone: true,
 	imports: [RouterOutlet, UsuarioAutenticadoComponent],
 	template: `
-		<div class="portlet-body">
+		<div class="portlet-body container-fluid py-3">
 			<app-usuario-autenticado></app-usuario-autenticado>
 			<router-outlet></router-outlet>
 		</div>

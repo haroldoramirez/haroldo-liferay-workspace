@@ -1,34 +1,36 @@
-<div class="rota-card">
-	<div class="rota-header">
-		<span class="rota-badge">Angular Router • HashLocation</span>
-		<h2 class="rota-title">Página de Teste de Rotas</h2>
-		<p class="rota-subtitle">
+<div class="card shadow-sm">
+	<div class="card-header bg-white">
+		<span class="badge badge-primary badge-pill mb-2">Angular Router • HashLocation</span>
+		<h2 class="h4 card-title mb-1">Página de Teste de Rotas</h2>
+		<p class="card-subtitle text-muted small mb-0">
 			Você navegou internamente dentro do portlet sem sair da página do Liferay.
 		</p>
 	</div>
 
-	<div class="rota-info-box">
-		<div class="rota-info-item">
-			<span class="rota-info-label">Rota ativa no Angular:</span>
-			<code class="rota-code">{{ rotaAtual() }}</code>
-		</div>
-
-		@if (origem(); as origemParam) {
-			<div class="rota-info-item">
-				<span class="rota-info-label">Parâmetro recebido (origem):</span>
-				<code class="rota-code">{{ origemParam }}</code>
+	<div class="card-body">
+		<div class="list-group mb-4">
+			<div class="list-group-item bg-light">
+				<small class="d-block font-weight-bold text-muted mb-1">Rota ativa no Angular:</small>
+				<code class="d-inline-block p-1 bg-white border rounded">{{ rotaAtual() }}</code>
 			</div>
-		}
 
-		<div class="rota-info-item">
-			<span class="rota-info-label">URL atual do navegador:</span>
-			<code class="rota-code rota-code-break">{{ urlNavegador() }}</code>
+			@if (origem(); as origemParam) {
+				<div class="list-group-item bg-light">
+					<small class="d-block font-weight-bold text-muted mb-1">Parâmetro recebido (origem):</small>
+					<code class="d-inline-block p-1 bg-white border rounded">{{ origemParam }}</code>
+				</div>
+			}
+
+			<div class="list-group-item bg-light">
+				<small class="d-block font-weight-bold text-muted mb-1">URL atual do navegador:</small>
+				<code class="d-inline-block p-1 bg-white border rounded text-break">{{ urlNavegador() }}</code>
+			</div>
 		</div>
-	</div>
 
-	<div class="rota-actions">
-		<button type="button" class="btn btn-primary" (click)="voltarParaCadastro()">
-			Voltar para o Cadastro
-		</button>
+		<div class="d-flex">
+			<button type="button" class="btn btn-primary" (click)="voltarParaCadastro()">
+				Voltar para o Cadastro
+			</button>
+		</div>
 	</div>
 </div>
