@@ -1,6 +1,7 @@
 .usuario-banner {
-	max-width: 1180px;
-	margin: 0 auto 16px auto;
+	width: 100%;
+	max-width: none;
+	margin: 0 0 16px 0;
 	padding: 12px 18px;
 	display: flex;
 	align-items: center;

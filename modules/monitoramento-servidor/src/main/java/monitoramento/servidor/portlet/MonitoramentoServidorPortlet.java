@@ -13,12 +13,14 @@ import javax.portlet.RenderRequest;
 import javax.portlet.RenderResponse;
 
 import monitoramento.servidor.constants.MonitoramentoServidorPortletKeys;
+import monitoramento.servidor.security.MonitoramentoSecurityValidator;
 
 import org.osgi.service.component.annotations.Component;
 
 /**
  * Portlet Angular 21 para monitoramento em tempo real das métricas e do status
- * do servidor onde o Liferay está em execução.
+ * do servidor onde o Liferay está em execução. Emite token efêmero por sessão
+ * apenas para usuários autenticados.
  */
 @Component(
 	property = {
@@ -33,6 +35,16 @@ import org.osgi.service.component.annotations.Component;
 	service = Portlet.class
 )
 public class MonitoramentoServidorPortlet extends MVCPortlet {
+
+	private final MonitoramentoSecurityValidator _securityValidator;
+
+	public MonitoramentoServidorPortlet() {
+		this(new MonitoramentoSecurityValidator());
+	}
+
+	protected MonitoramentoServidorPortlet(MonitoramentoSecurityValidator securityValidator) {
+		_securityValidator = securityValidator;
+	}
 
 	@Override
 	public void doView(RenderRequest renderRequest, RenderResponse renderResponse)
@@ -49,20 +61,23 @@ public class MonitoramentoServidorPortlet extends MVCPortlet {
 		boolean autenticado = false;
 		String nome = "";
 		String email = "";
+		String pageToken = "";
 
 		if ((themeDisplay != null) && themeDisplay.isSignedIn()) {
 			User user = themeDisplay.getUser();
 
-			if ((user != null) && !user.isGuestUser()) {
+			if ((user != null) && !user.isGuestUser() && user.isActive()) {
 				autenticado = true;
 				nome = user.getFullName() != null ? user.getFullName().trim() : "";
 				email = user.getEmailAddress() != null ? user.getEmailAddress().trim() : "";
+				pageToken = _securityValidator.issuePageToken(renderRequest, user.getUserId());
 			}
 		}
 
 		renderRequest.setAttribute("usuarioAutenticado", autenticado);
 		renderRequest.setAttribute("usuarioNome", nome);
 		renderRequest.setAttribute("usuarioEmail", email);
+		renderRequest.setAttribute("pageToken", pageToken);
 	}
 
 }

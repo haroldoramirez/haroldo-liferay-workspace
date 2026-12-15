@@ -30,8 +30,9 @@ describe('MonitoramentoService', () => {
 					useValue: {
 						obterMetricasUrl: '/api/metricas/status',
 						executarGcUrl: '/api/metricas/gc',
+						pageToken: 'tok-sessao-123',
 						portletNamespace: '_monitoramento_',
-						usuario: { autenticado: false, nome: '', email: '' },
+						usuario: { autenticado: true, nome: 'Haroldo', email: 'h@ex.com' },
 						...config
 					} satisfies PortletConfig
 				}
@@ -56,6 +57,8 @@ describe('MonitoramentoService', () => {
 		);
 		expect(req.request.method).toBe('GET');
 		expect(req.request.headers.get('Cache-Control')).toContain('no-cache');
+		expect(req.request.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
+		expect(req.request.headers.get('X-Monitoramento-Page-Token')).toBe('tok-sessao-123');
 		req.flush({
 			success: true,
 			message: 'OK',
@@ -81,6 +84,8 @@ describe('MonitoramentoService', () => {
 		const req = httpTesting!.expectOne('/api/metricas/gc');
 		expect(req.request.method).toBe('POST');
 		expect(req.request.body).toEqual({ nodeId: 'no-01' });
+		expect(req.request.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
+		expect(req.request.headers.get('X-Monitoramento-Page-Token')).toBe('tok-sessao-123');
 		req.flush({
 			success: true,
 			nodeId: 'no-01',

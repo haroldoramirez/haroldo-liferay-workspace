@@ -24,6 +24,7 @@ describe('UsuarioAutenticadoComponent', () => {
 		const fixture = await createWithConfig({
 			obterMetricasUrl: '',
 			executarGcUrl: '',
+			pageToken: '',
 			portletNamespace: '',
 			usuario: {
 				autenticado: true,
@@ -45,6 +46,7 @@ describe('UsuarioAutenticadoComponent', () => {
 		const fixture = await createWithConfig({
 			obterMetricasUrl: '',
 			executarGcUrl: '',
+			pageToken: '',
 			portletNamespace: '',
 			usuario: {
 				autenticado: false,

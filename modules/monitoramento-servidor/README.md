@@ -37,6 +37,8 @@ Módulo híbrido para **Liferay 7.4 CE**, replicado da arquitetura do `angular-l
 
 ## ⚙️ Como Configurar os 9 Nós Liferay
 
+> **Módulo de configuração isolado:** a configuração OSGi (`MonitoramentoServidorConfiguration` e `MonitoramentoServidorConfigurationProvider`) foi isolada no bundle independente `modules/monitoramento-servidor-config` (`monitoramento-servidor-config-1.3.0.jar`). Faça o deploy de ambos os `.jar` em cada nó Liferay.
+
 ### Opção A — Via Painel de Controle (System Settings)
 1. Acesse **Painel de Controle → Configurações do Sistema → Plataforma → Monitoramento do Servidor (Cluster HTTP)**.
 2. Ative **Habilitar monitoramento multi-nó via HTTP**.

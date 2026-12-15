@@ -1,5 +1,7 @@
 package monitoramento.servidor.portlet;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -8,6 +10,7 @@ import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.WebKeys;
 
+import javax.portlet.PortletSession;
 import javax.portlet.RenderRequest;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -25,14 +28,18 @@ class MonitoramentoServidorPortletTest {
 	}
 
 	@Test
-	void devePreencherNomeEEmailQuandoUsuarioEstiverAutenticado() {
+	void devePreencherUsuarioEEmitirTokenDaPaginaQuandoAutenticado() {
 		ThemeDisplay themeDisplay = mock(ThemeDisplay.class);
 		User user = mock(User.class);
+		PortletSession session = mock(PortletSession.class);
 
 		when(renderRequest.getAttribute(WebKeys.THEME_DISPLAY)).thenReturn(themeDisplay);
+		when(renderRequest.getPortletSession(true)).thenReturn(session);
 		when(themeDisplay.isSignedIn()).thenReturn(true);
 		when(themeDisplay.getUser()).thenReturn(user);
+		when(user.getUserId()).thenReturn(42L);
 		when(user.isGuestUser()).thenReturn(false);
+		when(user.isActive()).thenReturn(true);
 		when(user.getFullName()).thenReturn("  Haroldo Silva  ");
 		when(user.getEmailAddress()).thenReturn(" haroldo@exemplo.com ");
 
@@ -41,10 +48,11 @@ class MonitoramentoServidorPortletTest {
 		verify(renderRequest).setAttribute("usuarioAutenticado", true);
 		verify(renderRequest).setAttribute("usuarioNome", "Haroldo Silva");
 		verify(renderRequest).setAttribute("usuarioEmail", "haroldo@exemplo.com");
+		verify(renderRequest).setAttribute(eq("pageToken"), anyString());
 	}
 
 	@Test
-	void deveDefinirNaoAutenticadoQuandoUsuarioForVisitante() {
+	void deveDefinirNaoAutenticadoESemTokenQuandoUsuarioForVisitante() {
 		ThemeDisplay themeDisplay = mock(ThemeDisplay.class);
 
 		when(renderRequest.getAttribute(WebKeys.THEME_DISPLAY)).thenReturn(themeDisplay);
@@ -55,6 +63,7 @@ class MonitoramentoServidorPortletTest {
 		verify(renderRequest).setAttribute("usuarioAutenticado", false);
 		verify(renderRequest).setAttribute("usuarioNome", "");
 		verify(renderRequest).setAttribute("usuarioEmail", "");
+		verify(renderRequest).setAttribute("pageToken", "");
 	}
 
 	@Test
@@ -66,6 +75,7 @@ class MonitoramentoServidorPortletTest {
 		verify(renderRequest).setAttribute("usuarioAutenticado", false);
 		verify(renderRequest).setAttribute("usuarioNome", "");
 		verify(renderRequest).setAttribute("usuarioEmail", "");
+		verify(renderRequest).setAttribute("pageToken", "");
 	}
 
 }

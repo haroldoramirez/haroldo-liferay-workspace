@@ -10,6 +10,7 @@ export interface UsuarioAutenticado {
 export interface PortletConfig {
 	obterMetricasUrl: string;
 	executarGcUrl: string;
+	pageToken: string;
 	portletNamespace: string;
 	usuario: UsuarioAutenticado;
 }

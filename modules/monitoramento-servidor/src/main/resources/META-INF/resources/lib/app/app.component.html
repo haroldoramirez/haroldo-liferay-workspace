@@ -1,7 +1,16 @@
-<div class="portlet-body monitoramento-shell">
+<div class="portlet-body monitoramento-shell container-fluid">
 	<app-usuario-autenticado></app-usuario-autenticado>
 
-	<div class="monitoramento-container">
+	@if (!autenticado()) {
+		<div class="acesso-restrito-card" role="alert">
+			<h2 class="acesso-restrito-titulo">Acesso Restrito</h2>
+			<p class="acesso-restrito-texto">
+				O painel de monitoramento do servidor Liferay exige autenticação ativa no portal.
+				Faça login para visualizar as métricas e operar o monitoramento.
+			</p>
+		</div>
+	} @else {
+		<div class="monitoramento-container">
 		<!-- Cabeçalho principal e controles de coleta -->
 		<header class="monitoramento-header">
 			<div class="header-identidade">
@@ -135,5 +144,6 @@
 		<main class="monitoramento-conteudo">
 			<router-outlet></router-outlet>
 		</main>
-	</div>
+		</div>
+	}
 </div>

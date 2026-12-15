@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
@@ -20,10 +22,13 @@ import javax.portlet.PortletContext;
 import javax.portlet.PortletSession;
 import javax.portlet.ResourceRequest;
 import javax.portlet.ResourceResponse;
+import javax.servlet.http.HttpServletResponse;
 
 import monitoramento.servidor.dto.ClusterMetricsDTO;
 import monitoramento.servidor.dto.ClusterMetricsDTO.NodeSnapshotDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO;
+import monitoramento.servidor.security.MonitoramentoSecurityValidator;
+import monitoramento.servidor.security.MonitoramentoSecurityValidator.ValidationResult;
 import monitoramento.servidor.service.ClusterHttpMetricsClient;
 import monitoramento.servidor.testutil.InMemoryJSONFactory;
 
@@ -34,6 +39,7 @@ import org.junit.jupiter.api.Test;
 class ObterMetricasServidorMVCResourceCommandTest {
 
 	private ClusterHttpMetricsClient clusterClient;
+	private MonitoramentoSecurityValidator securityValidator;
 	private ObterMetricasServidorMVCResourceCommand command;
 	private ResourceRequest resourceRequest;
 	private ResourceResponse resourceResponse;
@@ -47,12 +53,30 @@ class ObterMetricasServidorMVCResourceCommandTest {
 	@BeforeEach
 	void setUp() throws Exception {
 		clusterClient = mock(ClusterHttpMetricsClient.class);
-		command = new ObterMetricasServidorMVCResourceCommand(clusterClient);
+		securityValidator = mock(MonitoramentoSecurityValidator.class);
+		command = new ObterMetricasServidorMVCResourceCommand(clusterClient, securityValidator);
 		resourceRequest = mock(ResourceRequest.class);
 		resourceResponse = mock(ResourceResponse.class);
 		responseBody = new StringWriter();
 
 		when(resourceResponse.getWriter()).thenReturn(new PrintWriter(responseBody));
+		when(securityValidator.validateResourceRequest(any(), eq(false)))
+			.thenReturn(ValidationResult.allowed());
+	}
+
+	@Test
+	void deveBloquearCom403QuandoValidacaoDeSegurancaFalhar() throws Exception {
+		when(securityValidator.validateResourceRequest(any(), eq(false)))
+			.thenReturn(ValidationResult.denied(HttpServletResponse.SC_FORBIDDEN, "Acesso negado"));
+
+		command.doServeResource(resourceRequest, resourceResponse);
+
+		verify(resourceResponse).setProperty(ResourceResponse.HTTP_STATUS_CODE, "403");
+		verifyNoInteractions(clusterClient);
+
+		JSONObject json = JSONFactoryUtil.createJSONObject(responseBody.toString());
+		assertFalse(json.getBoolean("success"));
+		assertEquals("Acesso negado", json.getString("message"));
 	}
 
 	@Test

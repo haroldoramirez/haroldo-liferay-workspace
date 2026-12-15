@@ -20,6 +20,8 @@ import javax.servlet.http.HttpServletResponse;
 import monitoramento.servidor.constants.MonitoramentoServidorPortletKeys;
 import monitoramento.servidor.dto.ClusterMetricsDTO;
 import monitoramento.servidor.dto.ClusterMetricsDTO.NodeSnapshotDTO;
+import monitoramento.servidor.security.MonitoramentoSecurityValidator;
+import monitoramento.servidor.security.MonitoramentoSecurityValidator.ValidationResult;
 import monitoramento.servidor.service.ClusterHttpMetricsClient;
 
 import org.osgi.service.component.annotations.Component;
@@ -45,16 +47,39 @@ public class ObterMetricasServidorMVCResourceCommand extends BaseMVCResourceComm
 	@Reference
 	private ClusterHttpMetricsClient _clusterClient;
 
+	private final MonitoramentoSecurityValidator _securityValidator;
+
 	public ObterMetricasServidorMVCResourceCommand() {
+		this(null, new MonitoramentoSecurityValidator());
 	}
 
 	protected ObterMetricasServidorMVCResourceCommand(ClusterHttpMetricsClient clusterClient) {
+		this(clusterClient, new MonitoramentoSecurityValidator());
+	}
+
+	protected ObterMetricasServidorMVCResourceCommand(
+		ClusterHttpMetricsClient clusterClient,
+		MonitoramentoSecurityValidator securityValidator) {
+
 		_clusterClient = clusterClient;
+		_securityValidator = securityValidator != null
+			? securityValidator
+			: new MonitoramentoSecurityValidator();
 	}
 
 	@Override
 	protected void doServeResource(ResourceRequest resourceRequest, ResourceResponse resourceResponse)
 		throws Exception {
+
+		ValidationResult validation = _securityValidator.validateResourceRequest(resourceRequest, false);
+		if (!validation.isAllowed()) {
+			JSONObject deniedJSON = JSONFactoryUtil.createJSONObject();
+			deniedJSON.put("success", false);
+			deniedJSON.put("message", validation.getMessage());
+
+			writeJsonResponse(resourceResponse, validation.getStatusCode(), deniedJSON);
+			return;
+		}
 
 		try {
 			ClusterHttpMetricsClient client = _clusterClient != null

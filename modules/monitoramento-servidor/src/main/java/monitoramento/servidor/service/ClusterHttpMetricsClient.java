@@ -25,6 +25,7 @@ import monitoramento.servidor.dto.ClusterMetricsDTO;
 import monitoramento.servidor.dto.ClusterMetricsDTO.NodeSnapshotDTO;
 import monitoramento.servidor.dto.ClusterMetricsDTO.ResumoClusterDTO;
 import monitoramento.servidor.dto.ServerMetricsDTO;
+import monitoramento.servidor.security.MonitoramentoSecurityValidator;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Deactivate;
@@ -163,6 +164,9 @@ public class ClusterHttpMetricsClient {
 			.timeout(Duration.ofMillis(timeoutMs))
 			.header("Accept", "application/json")
 			.header("Cache-Control", "no-cache")
+			.header(
+				MonitoramentoSecurityValidator.HEADER_CLUSTER_CLIENT,
+				MonitoramentoSecurityValidator.EXPECTED_CLUSTER_CLIENT)
 			.GET();
 
 		if (token != null && !token.isEmpty()) {
@@ -180,6 +184,9 @@ public class ClusterHttpMetricsClient {
 			.uri(URI.create(url))
 			.timeout(Duration.ofMillis(timeoutMs))
 			.header("Accept", "application/json")
+			.header(
+				MonitoramentoSecurityValidator.HEADER_CLUSTER_CLIENT,
+				MonitoramentoSecurityValidator.EXPECTED_CLUSTER_CLIENT)
 			.POST(HttpRequest.BodyPublishers.noBody());
 
 		if (token != null && !token.isEmpty()) {

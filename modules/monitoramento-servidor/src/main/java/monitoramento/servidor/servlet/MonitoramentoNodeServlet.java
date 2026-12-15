@@ -19,6 +19,7 @@ import javax.servlet.http.HttpServletResponse;
 
 import monitoramento.servidor.configuration.MonitoramentoServidorConfigurationProvider;
 import monitoramento.servidor.dto.ServerMetricsDTO;
+import monitoramento.servidor.security.MonitoramentoSecurityValidator;
 import monitoramento.servidor.service.ServerMetricsCollector;
 
 import org.osgi.service.component.annotations.Component;
@@ -141,6 +142,19 @@ public class MonitoramentoNodeServlet extends HttpServlet {
 
 	private boolean authorize(HttpServletRequest request, HttpServletResponse response)
 		throws IOException {
+
+		String clusterClientHeader = request.getHeader(
+			MonitoramentoSecurityValidator.HEADER_CLUSTER_CLIENT);
+
+		if (clusterClientHeader == null ||
+			!MonitoramentoSecurityValidator.EXPECTED_CLUSTER_CLIENT.equals(clusterClientHeader.trim())) {
+
+			writeError(
+				response,
+				HttpServletResponse.SC_FORBIDDEN,
+				"Acesso negado: endpoint reservado exclusivamente para comunicação interna do cluster.");
+			return false;
+		}
 
 		String expectedToken = _configurationProvider != null
 			? _configurationProvider.getTokenAutenticacao()

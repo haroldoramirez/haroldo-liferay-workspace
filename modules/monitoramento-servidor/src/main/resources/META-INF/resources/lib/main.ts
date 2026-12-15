@@ -32,6 +32,10 @@ async function mountAngularApp(config?: Partial<PortletConfig>) {
 			config?.executarGcUrl ||
 			hostElement.getAttribute('data-executar-gc-url') ||
 			'',
+		pageToken:
+			config?.pageToken ||
+			hostElement.getAttribute('data-page-token') ||
+			'',
 		portletNamespace:
 			config?.portletNamespace ||
 			hostElement.getAttribute('data-portlet-namespace') ||

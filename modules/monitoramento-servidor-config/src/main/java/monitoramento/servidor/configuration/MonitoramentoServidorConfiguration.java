@@ -5,8 +5,8 @@ import aQute.bnd.annotation.metatype.Meta;
 import com.liferay.portal.configuration.metatype.annotations.ExtendedObjectClassDefinition;
 
 /**
- * Configuração OSGi (System Settings) para habilitar o monitoramento multi-nó
- * via fan-out HTTP paralelo entre os nós Liferay do ambiente.
+ * Configuração OSGi (System Settings) isolada em módulo próprio para habilitar
+ * o monitoramento multi-nó via fan-out HTTP paralelo entre os nós Liferay.
  */
 @ExtendedObjectClassDefinition(
 	category = "platform",

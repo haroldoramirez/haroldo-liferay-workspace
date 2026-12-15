@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { UsuarioAutenticadoComponent } from './components/usuario-autenticado/usuario-autenticado.component';
 import { MonitoramentoService } from './services/monitoramento.service';
+import { PORTLET_CONFIG } from './tokens/portlet-config.token';
 import { formatarRps } from './utils/formatters.util';
 
 @Component({
@@ -19,11 +20,15 @@ import { formatarRps } from './utils/formatters.util';
 })
 export class AppComponent implements OnInit, OnDestroy {
 	private readonly monitoramentoService = inject(MonitoramentoService);
+	private readonly portletConfig = inject(PORTLET_CONFIG);
 
 	private timerId: ReturnType<typeof setTimeout> | null = null;
 	private currentRequestSub: Subscription | null = null;
 	private destroyed = false;
 
+	readonly autenticado = computed(() =>
+		Boolean(this.portletConfig.usuario?.autenticado)
+	);
 	readonly cluster = this.monitoramentoService.cluster;
 	readonly metricas = this.monitoramentoService.metricas;
 	readonly carregando = this.monitoramentoService.carregando;
@@ -73,7 +78,9 @@ export class AppComponent implements OnInit, OnDestroy {
 
 	ngOnInit(): void {
 		this.destroyed = false;
-		this.executarColeta(true);
+		if (this.autenticado()) {
+			this.executarColeta(true);
+		}
 	}
 
 	ngOnDestroy(): void {
@@ -107,7 +114,7 @@ export class AppComponent implements OnInit, OnDestroy {
 	}
 
 	private executarColeta(forcar: boolean): void {
-		if (this.destroyed) {
+		if (this.destroyed || !this.autenticado()) {
 			return;
 		}
 

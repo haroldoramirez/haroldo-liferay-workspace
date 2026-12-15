@@ -24,8 +24,9 @@ describe('DetalhesJvmComponent', () => {
 					useValue: {
 						obterMetricasUrl: '/api/status',
 						executarGcUrl: '/api/gc',
+						pageToken: 'tok-detalhes',
 						portletNamespace: '_mon_',
-						usuario: { autenticado: false, nome: '', email: '' }
+						usuario: { autenticado: true, nome: 'Admin', email: 'a@ex.com' }
 					}
 				}
 			]
@@ -57,8 +58,9 @@ describe('DetalhesJvmComponent', () => {
 					useValue: {
 						obterMetricasUrl: '/api/status',
 						executarGcUrl: '/api/gc',
+						pageToken: 'tok-detalhes',
 						portletNamespace: '_mon_',
-						usuario: { autenticado: false, nome: '', email: '' }
+						usuario: { autenticado: true, nome: 'Admin', email: 'a@ex.com' }
 					}
 				}
 			]

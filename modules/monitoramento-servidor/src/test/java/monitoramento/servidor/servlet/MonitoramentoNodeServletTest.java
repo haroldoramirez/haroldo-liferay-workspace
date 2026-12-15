@@ -20,6 +20,7 @@ import javax.servlet.http.HttpServletResponse;
 
 import monitoramento.servidor.configuration.MonitoramentoServidorConfigurationProvider;
 import monitoramento.servidor.dto.ServerMetricsDTO;
+import monitoramento.servidor.security.MonitoramentoSecurityValidator;
 import monitoramento.servidor.service.ServerMetricsCollector;
 import monitoramento.servidor.testutil.InMemoryJSONFactory;
 
@@ -60,10 +61,26 @@ class MonitoramentoNodeServletTest {
 		response = mock(HttpServletResponse.class);
 		body = new StringWriter();
 		when(response.getWriter()).thenReturn(new PrintWriter(body));
+		when(request.getHeader(MonitoramentoSecurityValidator.HEADER_CLUSTER_CLIENT))
+			.thenReturn(MonitoramentoSecurityValidator.EXPECTED_CLUSTER_CLIENT);
 	}
 
 	@Test
-	void deveRetornar200ComMetricasQuandoTokenForValido() throws Exception {
+	void deveRetornar403QuandoChamadoSemCabecalhoInternoDoCluster() throws Exception {
+		when(request.getHeader(MonitoramentoSecurityValidator.HEADER_CLUSTER_CLIENT)).thenReturn(null);
+		when(request.getHeader(MonitoramentoServidorConfigurationProvider.HEADER_TOKEN))
+			.thenReturn("segredo-cluster-123");
+		when(request.getPathInfo()).thenReturn("/metrics");
+
+		servlet.doGet(request, response);
+
+		verify(response).setStatus(HttpServletResponse.SC_FORBIDDEN);
+		JSONObject json = JSONFactoryUtil.createJSONObject(body.toString());
+		assertFalse(json.getBoolean("success"));
+	}
+
+	@Test
+	void deveRetornar200ComMetricasQuandoTokenECabecalhoForemValidos() throws Exception {
 		when(request.getHeader(MonitoramentoServidorConfigurationProvider.HEADER_TOKEN))
 			.thenReturn("segredo-cluster-123");
 		when(request.getPathInfo()).thenReturn("/metrics");

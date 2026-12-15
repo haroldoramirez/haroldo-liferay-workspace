@@ -17,7 +17,7 @@ describe('AppComponent', () => {
 		vi.useRealTimers();
 	});
 
-	it('deve carregar métricas em sequência automática e se recuperar após erro transitório', async () => {
+	it('deve usar container-fluid, carregar métricas em sequência para usuário autenticado e recuperar após erro transitório', async () => {
 		vi.useFakeTimers();
 
 		await TestBed.configureTestingModule({
@@ -32,8 +32,13 @@ describe('AppComponent', () => {
 					useValue: {
 						obterMetricasUrl: '/api/metricas/status',
 						executarGcUrl: '/api/metricas/gc',
+						pageToken: 'tok-pagina-abc',
 						portletNamespace: '_mon_',
-						usuario: { autenticado: false, nome: '', email: '' }
+						usuario: {
+							autenticado: true,
+							nome: 'Haroldo Silva',
+							email: 'haroldo@exemplo.com'
+						}
 					}
 				}
 			]
@@ -43,10 +48,14 @@ describe('AppComponent', () => {
 		const fixture = TestBed.createComponent(AppComponent);
 		fixture.detectChanges();
 
+		expect(fixture.nativeElement.querySelector('.container-fluid')).not.toBeNull();
+
 		// Coleta #1
 		const req1 = httpTesting.expectOne((r) =>
 			r.url.startsWith('/api/metricas/status?_ts=')
 		);
+		expect(req1.request.headers.get('X-Monitoramento-Page-Token')).toBe('tok-pagina-abc');
+		expect(req1.request.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
 		req1.flush({
 			success: true,
 			message: 'OK',
@@ -103,6 +112,39 @@ describe('AppComponent', () => {
 		fixture.componentInstance.alternarAutoRefresh();
 		fixture.detectChanges();
 		expect(fixture.nativeElement.textContent).toContain('Tempo real pausado');
+
+		fixture.destroy();
+		httpTesting.verify();
+	});
+
+	it('deve exibir acesso restrito e não chamar o backend quando usuário não estiver autenticado', async () => {
+		await TestBed.configureTestingModule({
+			imports: [AppComponent],
+			providers: [
+				provideZonelessChangeDetection(),
+				provideHttpClient(),
+				provideHttpClientTesting(),
+				provideRouter(appRoutes),
+				{
+					provide: PORTLET_CONFIG,
+					useValue: {
+						obterMetricasUrl: '/api/metricas/status',
+						executarGcUrl: '/api/metricas/gc',
+						pageToken: '',
+						portletNamespace: '_mon_',
+						usuario: { autenticado: false, nome: '', email: '' }
+					}
+				}
+			]
+		}).compileComponents();
+
+		const httpTesting = TestBed.inject(HttpTestingController);
+		const fixture = TestBed.createComponent(AppComponent);
+		fixture.detectChanges();
+
+		expect(fixture.nativeElement.querySelector('.acesso-restrito-card')).not.toBeNull();
+		expect(fixture.nativeElement.textContent).toContain('Acesso Restrito');
+		httpTesting.expectNone((r) => r.url.includes('/api/metricas/status'));
 
 		fixture.destroy();
 		httpTesting.verify();

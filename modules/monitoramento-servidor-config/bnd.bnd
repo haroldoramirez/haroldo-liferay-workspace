@@ -1,0 +1,16 @@
+# OSGI - Open Services Gateway Initiative
+Bundle-Name: Monitoramento Servidor Configuration
+Bundle-SymbolicName: monitoramento.servidor.config
+Bundle-Description: Módulo OSGi independente responsável pelas configurações (System Settings / Metatype) do monitoramento multi-nó do servidor Liferay.
+Bundle-Copyright: Haroldo
+Bundle-Category: Monitoramento
+# Bundle-Version: 1.3.0 versão gerada dinamicamente no arquivo pom.xml
+Export-Package: monitoramento.servidor.configuration
+Provide-Capability:\
+	liferay.language.resources;\
+		resource.bundle.base.name="content.Language"
+-consumer-policy: ${replacestring;${range;[==,==]};.*,(.*)];$1}
+-metatype: *
+-plugin.metatype: com.liferay.ant.bnd.metatype.MetatypePlugin
+-plugin.resourcebundle: com.liferay.ant.bnd.resource.bundle.ResourceBundleLoaderAnalyzerPlugin
+-provider-policy: ${replacestring;${range;[==,==]};.*,(.*)];$1}

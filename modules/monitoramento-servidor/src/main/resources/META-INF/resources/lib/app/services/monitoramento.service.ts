@@ -80,10 +80,7 @@ export class MonitoramentoService {
 		this.carregando.set(true);
 
 		const requestUrl = this.appendCacheBuster(url);
-		const headers = new HttpHeaders({
-			'Cache-Control': 'no-cache, no-store, must-revalidate',
-			Pragma: 'no-cache'
-		});
+		const headers = this.buildSecurityHeaders(true);
 
 		return this.http.get<MetricasApiResponse>(requestUrl, { headers }).pipe(
 			timeout(HTTP_TIMEOUT_MS),
@@ -142,7 +139,11 @@ export class MonitoramentoService {
 		this.executandoGc.set(true);
 		this.ultimoResultadoGc.set(null);
 
-		return this.http.post<GcApiResponse>(url, { nodeId: targetNodeId }).pipe(
+		const headers = this.buildSecurityHeaders(false);
+
+		return this.http
+			.post<GcApiResponse>(url, { nodeId: targetNodeId }, { headers })
+			.pipe(
 			tap((response) => {
 				const latencia = Math.max(1, Date.now() - inicio);
 				this.latenciaMs.set(latencia);
@@ -251,6 +252,23 @@ export class MonitoramentoService {
 			}
 			return atualizado;
 		});
+	}
+
+	private buildSecurityHeaders(noCache: boolean): HttpHeaders {
+		const rawHeaders: Record<string, string> = {
+			'X-Requested-With': 'XMLHttpRequest'
+		};
+
+		if (this.portletConfig.pageToken) {
+			rawHeaders['X-Monitoramento-Page-Token'] = this.portletConfig.pageToken;
+		}
+
+		if (noCache) {
+			rawHeaders['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+			rawHeaders['Pragma'] = 'no-cache';
+		}
+
+		return new HttpHeaders(rawHeaders);
 	}
 
 	private appendCacheBuster(url: string): string {
