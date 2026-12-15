@@ -107,12 +107,12 @@ class MonitoramentoServidorConfigurationProviderTest {
 	}
 
 	@Test
-	void deveExporCategoriaMonitoramentoNaSecaoPlatform() {
+	void deveExporCategoriaMonitoramentoNaSecaoOther() {
 		MonitoramentoServidorConfigurationCategory category =
 			new MonitoramentoServidorConfigurationCategory();
 
 		assertEquals("monitoramento-servidor", category.getCategoryKey());
-		assertEquals("platform", category.getCategorySection());
+		assertEquals("other", category.getCategorySection());
 		assertEquals("cog", category.getCategoryIcon());
 	}
 

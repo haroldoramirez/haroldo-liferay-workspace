@@ -13,6 +13,7 @@
 
 	<groupId>monitoramento.servidor</groupId>
 	<artifactId>monitoramento-servidor</artifactId>
+	<name>Monitoramento Servidor</name>
 
 	<!-- ================= PROPRIEDADES ================= -->
 	<properties>

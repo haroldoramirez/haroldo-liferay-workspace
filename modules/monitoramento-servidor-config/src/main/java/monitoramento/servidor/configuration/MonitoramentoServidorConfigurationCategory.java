@@ -6,7 +6,7 @@ import org.osgi.service.component.annotations.Component;
 
 /**
  * Registra a categoria dedicada "Monitoramento do Servidor" dentro da seção
- * nativa Plataforma (platform) nas Configurações do Sistema do Liferay 7.4.
+ * nativa Outros (other) nas Configurações do Sistema do Liferay 7.4.
  */
 @Component(service = ConfigurationCategory.class)
 public class MonitoramentoServidorConfigurationCategory implements ConfigurationCategory {
