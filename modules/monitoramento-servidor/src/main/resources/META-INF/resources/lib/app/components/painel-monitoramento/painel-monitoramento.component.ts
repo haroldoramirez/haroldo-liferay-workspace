@@ -2,6 +2,9 @@ import { Component, computed, inject } from '@angular/core';
 import { SerieGrafico } from '../../models/server-metrics.model';
 import { MonitoramentoService } from '../../services/monitoramento.service';
 import {
+	classeBadgePorStatus,
+	classeBarraPorNivel,
+	classeTextoPorNivel,
 	formatarBytes,
 	formatarNumeroCompacto,
 	formatarPercentual,
@@ -105,6 +108,20 @@ export class PainelMonitoramentoComponent {
 	readonly formatarRps = formatarRps;
 	readonly limitarPercentual = limitarPercentual;
 	readonly nivelPorPercentual = nivelPorPercentual;
+	readonly classeTextoPorNivel = classeTextoPorNivel;
+	readonly classeBarraPorNivel = classeBarraPorNivel;
+	readonly classeBadgePorStatus = classeBadgePorStatus;
+
+	readonly cpuRingStroke = computed(() => {
+		const nivel = this.cpuNivel();
+		if (nivel === 'critico') {
+			return '#da1414';
+		}
+		if (nivel === 'atencao') {
+			return '#e07b00';
+		}
+		return '#0b5fff';
+	});
 
 	formatarLoadAverage(valor: number | undefined): string {
 		if (valor === undefined || valor < 0) {

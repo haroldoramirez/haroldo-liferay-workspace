@@ -17,6 +17,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import monitoramento.servidor.configuration.MonitoramentoServidorConfigurationProvider;
@@ -39,7 +40,7 @@ import org.osgi.service.component.annotations.Reference;
 public class ClusterHttpMetricsClient {
 
 	private static final Log _log = LogFactoryUtil.getLog(ClusterHttpMetricsClient.class);
-	private static final int MAX_FANOUT_THREADS = 16;
+	private static final int MAX_FANOUT_THREADS = 32;
 
 	@Reference
 	private MonitoramentoServidorConfigurationProvider _configurationProvider;
@@ -85,11 +86,14 @@ public class ClusterHttpMetricsClient {
 		int timeoutMs = _configurationProvider.getTimeoutHttpMs();
 
 		List<CompletableFuture<NodeSnapshotDTO>> futures = new ArrayList<>(endpoints.size());
+		long futureGuardTimeoutMs = Math.max(timeoutMs + 1000L, 2000L);
 		for (NodeEndpoint endpoint : endpoints) {
 			futures.add(
 				CompletableFuture.supplyAsync(
-					() -> fetchNodeMetrics(endpoint, token, timeoutMs),
-					_executor));
+						() -> fetchNodeMetrics(endpoint, token, timeoutMs),
+						_executor)
+					.orTimeout(futureGuardTimeoutMs, TimeUnit.MILLISECONDS)
+					.exceptionally(ex -> buildOfflineSnapshot(endpoint, timeoutMs, ex)));
 		}
 
 		List<NodeSnapshotDTO> snapshots = new ArrayList<>(endpoints.size());
@@ -401,11 +405,11 @@ public class ClusterHttpMetricsClient {
 
 			JSONObject req = m.getJSONObject("requisicoes");
 			if (req != null) {
-				reqTotal += Math.max(0L, req.getLong("totalRequisicoes"));
-				reqRpsTotal += Math.max(0L, req.getLong("requisicoesPorSegundo"));
-				reqMinTotal += Math.max(0L, req.getLong("requisicoesUltimoMinuto"));
-				reqInFlightTotal += Math.max(0, req.getInt("emAndamento"));
-				reqErrorsTotal += Math.max(0L, req.getLong("totalErros"));
+				reqTotal += Math.max(0L, readJsonLong(req, "totalRequisicoes"));
+				reqRpsTotal += Math.max(0L, readJsonLong(req, "requisicoesPorSegundo"));
+				reqMinTotal += Math.max(0L, readJsonLong(req, "requisicoesUltimoMinuto"));
+				reqInFlightTotal += Math.max(0, (int) readJsonLong(req, "emAndamento"));
+				reqErrorsTotal += Math.max(0L, readJsonLong(req, "totalErros"));
 				double avgMs = req.getDouble("tempoMedioRespostaMs", 0.0);
 				if (avgMs > 0.0) {
 					reqLatencySum += avgMs;
@@ -453,7 +457,34 @@ public class ClusterHttpMetricsClient {
 		return cluster;
 	}
 
-	private static String extractShortError(Exception exception) {
+	private static NodeSnapshotDTO buildOfflineSnapshot(
+		NodeEndpoint endpoint, long latencyMs, Throwable throwable) {
+
+		NodeSnapshotDTO node = new NodeSnapshotDTO();
+		node.setId(endpoint.getId());
+		node.setNome(endpoint.getNome());
+		node.setUrl(endpoint.getBaseUrl());
+		node.setLocal(false);
+		node.setOnline(false);
+		node.setStatusGeral(ClusterMetricsDTO.STATUS_OFFLINE);
+		node.setLatenciaMs(Math.max(1L, latencyMs));
+		node.setErro(extractShortError(throwable));
+		return node;
+	}
+
+	private static long readJsonLong(JSONObject json, String key) {
+		long value = json.getLong(key, 0L);
+		if (value > 0L) {
+			return value;
+		}
+		double asDouble = json.getDouble(key, 0.0);
+		if (Double.isFinite(asDouble) && asDouble > 0.0) {
+			return Math.max(1L, Math.round(asDouble));
+		}
+		return 0L;
+	}
+
+	private static String extractShortError(Throwable exception) {
 		Throwable cause = exception.getCause() != null ? exception.getCause() : exception;
 		String msg = cause.getMessage();
 		if (msg == null || msg.trim().isEmpty()) {

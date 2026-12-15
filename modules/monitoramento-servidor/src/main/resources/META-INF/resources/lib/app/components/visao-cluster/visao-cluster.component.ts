@@ -3,6 +3,9 @@ import { Router } from '@angular/router';
 import { NodeSnapshot, SerieGrafico } from '../../models/server-metrics.model';
 import { MonitoramentoService } from '../../services/monitoramento.service';
 import {
+	classeBadgePorStatus,
+	classeBarraPorNivel,
+	classeTextoPorNivel,
 	formatarBytes,
 	formatarNumeroCompacto,
 	formatarPercentual,
@@ -56,6 +59,11 @@ export class VisaoClusterComponent {
 				nome: 'Req/s Total (Cluster)',
 				cor: '#0b5fff',
 				valores: pontos.map((p) => p.requisicoesPorSegundo)
+			},
+			{
+				nome: 'Em andamento',
+				cor: '#00a8e8',
+				valores: pontos.map((p) => p.requisicoesEmAndamento)
 			}
 		];
 	});
@@ -82,6 +90,9 @@ export class VisaoClusterComponent {
 	readonly formatarRps = formatarRps;
 	readonly limitarPercentual = limitarPercentual;
 	readonly nivelPorPercentual = nivelPorPercentual;
+	readonly classeTextoPorNivel = classeTextoPorNivel;
+	readonly classeBarraPorNivel = classeBarraPorNivel;
+	readonly classeBadgePorStatus = classeBadgePorStatus;
 
 	definirFiltro(filtro: FiltroNos): void {
 		this.filtroAtivo.set(filtro);

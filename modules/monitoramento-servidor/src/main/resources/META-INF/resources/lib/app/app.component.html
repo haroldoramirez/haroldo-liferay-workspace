@@ -1,144 +1,151 @@
-<div class="portlet-body monitoramento-shell container-fluid">
+<div class="portlet-body container-fluid py-3">
 	@if (!autenticado()) {
-		<div class="acesso-restrito-card" role="alert">
-			<h2 class="acesso-restrito-titulo">Acesso Restrito</h2>
-			<p class="acesso-restrito-texto">
+		<div class="alert alert-danger text-center p-4 acesso-restrito-card" role="alert">
+			<h2 class="h4 alert-heading mb-2">Acesso Restrito</h2>
+			<p class="mb-0">
 				O painel de monitoramento do servidor Liferay exige autenticação ativa no portal.
 				Faça login para visualizar as métricas e operar o monitoramento.
 			</p>
 		</div>
 	} @else {
-		<div class="monitoramento-container">
 		<!-- Cabeçalho principal e controles de coleta -->
-		<header class="monitoramento-header">
-			<div class="header-identidade">
-				<div class="header-titulo-row">
-					<h2 class="header-titulo">POC Angular Monitoramento Liferay</h2>
-					<span class="status-pill" [class]="'status-pill ' + statusClasse()">
-						<span class="status-dot" aria-hidden="true"></span>
-						{{ statusLabel() }}
-					</span>
+		<header class="card shadow-sm mb-3">
+			<div class="card-body d-flex flex-wrap justify-content-between align-items-center">
+				<div class="mb-2 mb-lg-0">
+					<div class="d-flex flex-wrap align-items-center mb-1">
+						<h2 class="h4 mb-0 mr-2">POC Angular Monitoramento Liferay</h2>
+						<span class="badge badge-pill text-uppercase mr-2" [class]="'badge badge-pill text-uppercase mr-2 ' + statusClasse()">
+							{{ statusLabel() }}
+						</span>
+						@if (cluster(); as c) {
+							<span class="badge badge-light border mr-2">
+								{{ c.nosOnline }}/{{ c.totalNos }} nó(s) online
+							</span>
+							<span class="badge badge-primary">
+								{{ formatarRps(c.resumoCluster.requisicoesPorSegundoTotal) }}
+							</span>
+						}
+					</div>
 					@if (cluster(); as c) {
-						<span class="cluster-count-pill">
-							{{ c.nosOnline }}/{{ c.totalNos }} nó(s) online
-						</span>
-						<span class="rps-header-pill">
-							{{ formatarRps(c.resumoCluster.requisicoesPorSegundoTotal) }}
-						</span>
-					}
-				</div>
-				@if (cluster(); as c) {
-					@if (c.modoCluster) {
-						<p class="header-subtitulo">
-							Monitoramento distribuído via HTTP paralelo ·
-							{{ c.nosSaudaveis }} saudável(is), {{ c.nosAtencao }} atenção,
-							{{ c.nosCriticos }} crítico(s), {{ c.nosOffline }} offline
-						</p>
-					} @else if (metricas(); as m) {
-						<p class="header-subtitulo">
-							<strong>{{ m.ambiente.hostname }}</strong> ·
-							{{ m.ambiente.sistemaOperacional }} ({{ m.ambiente.arquitetura }}) ·
-							Liferay {{ m.ambiente.liferayVersion }} ·
-							Java {{ m.ambiente.javaVersion }}
-						</p>
-					}
-				} @else {
-					<p class="header-subtitulo">
-						Telemetria em tempo real de requisições HTTP, CPU, memória JVM/RAM, threads, GC e armazenamento
-					</p>
-				}
-			</div>
-
-			<div class="header-controles">
-				<div class="controle-meta">
-					<span>
-						Última coleta: <strong>{{ ultimaAtualizacao() }}</strong>
-					</span>
-					@if (latenciaMs() !== null) {
-						<span class="latencia-tag">{{ latenciaMs() }} ms</span>
-					}
-				</div>
-
-				<div class="controle-botoes">
-					<button
-						type="button"
-						class="btn-controle"
-						[class.btn-ativo]="autoRefreshAtivo()"
-						(click)="alternarAutoRefresh()">
-						@if (autoRefreshAtivo()) {
-							Tempo real ativo
-						} @else {
-							Tempo real pausado
+						@if (c.modoCluster) {
+							<p class="text-muted small mb-0">
+								Monitoramento distribuído via HTTP paralelo ·
+								{{ c.nosSaudaveis }} saudável(is), {{ c.nosAtencao }} atenção,
+								{{ c.nosCriticos }} crítico(s), {{ c.nosOffline }} offline
+							</p>
+						} @else if (metricas(); as m) {
+							<p class="text-muted small mb-0">
+								<strong>{{ m.ambiente.hostname }}</strong> ·
+								{{ m.ambiente.sistemaOperacional }} ({{ m.ambiente.arquitetura }}) ·
+								Liferay {{ m.ambiente.liferayVersion }} ·
+								Java {{ m.ambiente.javaVersion }}
+							</p>
 						}
-					</button>
+					} @else {
+						<p class="text-muted small mb-0">
+							Telemetria em tempo real de requisições HTTP, CPU, memória JVM/RAM, threads, GC e armazenamento
+						</p>
+					}
+				</div>
 
-					<label class="intervalo-label">
-						<span class="sr-only">Intervalo de atualização</span>
-						<select
-							class="select-intervalo"
-							[value]="intervaloMs()"
-							(change)="alterarIntervalo($event)">
-							@for (opt of opcoesIntervalo; track opt.valor) {
-								<option [value]="opt.valor" [selected]="opt.valor === intervaloMs()">
-									A cada {{ opt.rotulo }}
-								</option>
+				<div class="d-flex flex-column align-items-start align-items-lg-end">
+					<div class="small text-muted mb-2">
+						<span>
+							Última coleta: <strong class="text-dark">{{ ultimaAtualizacao() }}</strong>
+						</span>
+						@if (latenciaMs() !== null) {
+							<span class="badge badge-light border text-primary ml-2">{{ latenciaMs() }} ms</span>
+						}
+					</div>
+
+					<div class="d-flex flex-wrap align-items-center">
+						<button
+							type="button"
+							class="btn btn-sm mr-2 mb-1"
+							[class.btn-success]="autoRefreshAtivo()"
+							[class.btn-outline-secondary]="!autoRefreshAtivo()"
+							(click)="alternarAutoRefresh()">
+							@if (autoRefreshAtivo()) {
+								Tempo real ativo
+							} @else {
+								Tempo real pausado
 							}
-						</select>
-					</label>
+						</button>
 
-					<button
-						type="button"
-						class="btn-controle btn-primario"
-						[disabled]="carregando()"
-						(click)="atualizarAgora()">
-						@if (carregando()) {
-							Atualizando...
-						} @else {
-							Atualizar agora
-						}
-					</button>
+						<label class="mb-1 mr-2">
+							<span class="sr-only">Intervalo de atualização</span>
+							<select
+								class="form-control form-control-sm"
+								[value]="intervaloMs()"
+								(change)="alterarIntervalo($event)">
+								@for (opt of opcoesIntervalo; track opt.valor) {
+									<option [value]="opt.valor" [selected]="opt.valor === intervaloMs()">
+										A cada {{ opt.rotulo }}
+									</option>
+								}
+							</select>
+						</label>
+
+						<button
+							type="button"
+							class="btn btn-sm btn-primary mb-1"
+							[disabled]="carregando()"
+							(click)="atualizarAgora()">
+							@if (carregando()) {
+								<span class="spinner-border spinner-border-sm mr-1" role="status" aria-hidden="true"></span>
+								Atualizando...
+							} @else {
+								Atualizar agora
+							}
+						</button>
+					</div>
 				</div>
 			</div>
 		</header>
 
 		<!-- Navegação entre abas internas via HashLocationStrategy -->
-		<nav class="monitoramento-tabs" aria-label="Navegação do monitoramento">
-			<a
-				routerLink="/"
-				routerLinkActive="tab-ativa"
-				[routerLinkActiveOptions]="{ exact: true }"
-				class="tab-link">
-				Cluster &amp; Requisições
-			</a>
-			<a
-				routerLink="/no"
-				routerLinkActive="tab-ativa"
-				class="tab-link">
-				Painel do Nó
-			</a>
-			<a
-				routerLink="/detalhes"
-				routerLinkActive="tab-ativa"
-				class="tab-link">
-				Detalhes da JVM &amp; Ambiente
-			</a>
-		</nav>
+		<ul class="nav nav-tabs mb-3" role="navigation" aria-label="Navegação do monitoramento">
+			<li class="nav-item">
+				<a
+					routerLink="/"
+					routerLinkActive="active"
+					[routerLinkActiveOptions]="{ exact: true }"
+					class="nav-link">
+					Cluster &amp; Requisições
+				</a>
+			</li>
+			<li class="nav-item">
+				<a
+					routerLink="/no"
+					routerLinkActive="active"
+					class="nav-link">
+					Painel do Nó
+				</a>
+			</li>
+			<li class="nav-item">
+				<a
+					routerLink="/detalhes"
+					routerLinkActive="active"
+					class="nav-link">
+					Detalhes da JVM &amp; Ambiente
+				</a>
+			</li>
+		</ul>
 
 		<!-- Alerta de erro de comunicação -->
 		@if (erro(); as mensagemErro) {
-			<div class="erro-banner" role="alert">
-				<div>
+			<div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center mb-3" role="alert">
+				<div class="mr-2">
 					<strong>Falha na coleta de métricas:</strong> {{ mensagemErro }}
 				</div>
-				<button type="button" class="btn-tentar" (click)="atualizarAgora()">
+				<button type="button" class="btn btn-sm btn-outline-danger" (click)="atualizarAgora()">
 					Tentar novamente
 				</button>
 			</div>
 		}
 
-		<main class="monitoramento-conteudo">
+		<main>
 			<router-outlet></router-outlet>
 		</main>
-		</div>
 	}
 </div>

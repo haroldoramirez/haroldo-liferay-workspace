@@ -101,6 +101,43 @@ class ClusterHttpMetricsClientTest {
 	}
 
 	@Test
+	void devePreservarTrafegoDeRequisicoesCom1NoOnlineE12Offline() {
+		MonitoramentoServidorConfigurationProvider config = new MonitoramentoServidorConfigurationProvider();
+		String[] urls = new String[13];
+		urls[0] = "Nó Local|http://127.0.0.1:8080";
+		for (int i = 1; i < 13; i++) {
+			urls[i] = "Nó Offline " + i + "|http://10.99.0." + (10 + i) + ":8080";
+		}
+		config.applyValues(true, urls, "tok-13-nos", 1500);
+
+		ClusterHttpMetricsClient client = new ClusterHttpMetricsClient(mock(ServerMetricsCollector.class), config) {
+			@Override
+			protected HttpResponseResult executeHttpGet(String url, String token, int timeoutMs) throws Exception {
+				if (!url.contains("127.0.0.1")) {
+					throw new IOException("Connection refused");
+				}
+				ServerMetricsDTO dto = criarMetricasNo(
+					"local-node", ServerMetricsDTO.STATUS_SAUDAVEL, 42.0, 58.0, 240L, 18500L, 6200L, 14);
+				JSONObject payload = JSONFactoryUtil.createJSONObject();
+				payload.put("success", true);
+				payload.put("metricas", dto.toJSONObject());
+				return new HttpResponseResult(200, payload.toString());
+			}
+		};
+
+		ClusterMetricsDTO cluster = client.collectClusterMetrics(null);
+
+		assertTrue(cluster.isModoCluster());
+		assertEquals(13, cluster.getTotalNos());
+		assertEquals(1, cluster.getNosOnline());
+		assertEquals(12, cluster.getNosOffline());
+		assertEquals(240L, cluster.getResumoCluster().getRequisicoesPorSegundoTotal());
+		assertEquals(18500L, cluster.getResumoCluster().getRequisicoesTotalCluster());
+		assertEquals(6200L, cluster.getResumoCluster().getRequisicoesUltimoMinutoTotal());
+		assertEquals(14, cluster.getResumoCluster().getRequisicoesEmAndamentoTotal());
+	}
+
+	@Test
 	void deveAcionarGcRemotoEmNoEspecificoDoCluster() {
 		MonitoramentoServidorConfigurationProvider config = new MonitoramentoServidorConfigurationProvider();
 		config.applyValues(

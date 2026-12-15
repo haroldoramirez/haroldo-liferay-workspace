@@ -10,7 +10,7 @@ import {
 	ServerMetrics
 } from '../models/server-metrics.model';
 import { PORTLET_CONFIG } from '../tokens/portlet-config.token';
-import { formatarHorario } from '../utils/formatters.util';
+import { formatarHorario, paraNumeroSeguro } from '../utils/formatters.util';
 
 const MAX_PONTOS_HISTORICO = 30;
 const HTTP_TIMEOUT_MS = 15000;
@@ -200,24 +200,25 @@ export class MonitoramentoService {
 	}
 
 	private aplicarCluster(clusterSnapshot: ClusterMetrics): void {
-		this.cluster.set(clusterSnapshot);
+		const normalizado = this.normalizarClusterSnapshot(clusterSnapshot);
+		this.cluster.set(normalizado);
 		this.totalColetas.update((n) => n + 1);
-		const horario = formatarHorario(clusterSnapshot.coletadoEm);
+		const horario = formatarHorario(normalizado.coletadoEm);
 		this.ultimaAtualizacao.set(horario);
 
 		const selecionadoAtual = this.noSelecionadoId();
 		if (
 			!selecionadoAtual ||
-			!clusterSnapshot.nos.some((no) => no.id === selecionadoAtual)
+			!normalizado.nos.some((no) => no.id === selecionadoAtual)
 		) {
 			const primeiroOnline =
-				clusterSnapshot.nos.find((no) => no.online) ?? clusterSnapshot.nos[0];
+				normalizado.nos.find((no) => no.online) ?? normalizado.nos[0];
 			if (primeiroOnline) {
 				this.noSelecionadoId.set(primeiroOnline.id);
 			}
 		}
 
-		const resumo = clusterSnapshot.resumoCluster;
+		const resumo = normalizado.resumoCluster;
 		const pontoCluster: HistoricoPonto = {
 			rotulo: horario,
 			cpuSistema: resumo.cpuMediaSistemaPercent >= 0 ? resumo.cpuMediaSistemaPercent : 0,
@@ -233,7 +234,7 @@ export class MonitoramentoService {
 
 		this.historicoPorNo.update((mapa) => {
 			const atualizado: Record<string, HistoricoPonto[]> = { ...mapa };
-			for (const no of clusterSnapshot.nos) {
+			for (const no of normalizado.nos) {
 				if (!no.online || !no.metricas) {
 					continue;
 				}
@@ -252,6 +253,142 @@ export class MonitoramentoService {
 			}
 			return atualizado;
 		});
+	}
+
+	private normalizarClusterSnapshot(clusterSnapshot: ClusterMetrics): ClusterMetrics {
+		const nosNormalizados: NodeSnapshot[] = (clusterSnapshot.nos ?? []).map((no) => {
+			if (!no.online || !no.metricas) {
+				return {
+					...no,
+					latenciaMs: paraNumeroSeguro(no.latenciaMs, 0)
+				};
+			}
+
+			const m = no.metricas;
+			const req = m.requisicoes;
+			const requisicoesNormalizadas = req
+				? {
+						...req,
+						totalRequisicoes: paraNumeroSeguro(req.totalRequisicoes, 0),
+						requisicoesPorSegundo: paraNumeroSeguro(req.requisicoesPorSegundo, 0),
+						requisicoesUltimoMinuto: paraNumeroSeguro(req.requisicoesUltimoMinuto, 0),
+						emAndamento: paraNumeroSeguro(req.emAndamento, 0),
+						picoRequisicoesPorSegundo: paraNumeroSeguro(req.picoRequisicoesPorSegundo, 0),
+						totalErros: paraNumeroSeguro(req.totalErros, 0),
+						tempoMedioRespostaMs: paraNumeroSeguro(req.tempoMedioRespostaMs, 0),
+						bytesEnviados: paraNumeroSeguro(req.bytesEnviados, 0),
+						bytesRecebidos: paraNumeroSeguro(req.bytesRecebidos, 0)
+				  }
+				: m.requisicoes;
+
+			return {
+				...no,
+				latenciaMs: paraNumeroSeguro(no.latenciaMs, 0),
+				metricas: {
+					...m,
+					cpu: {
+						...m.cpu,
+						processadoresDisponiveis: paraNumeroSeguro(m.cpu.processadoresDisponiveis, 0),
+						usoSistemaPercent: paraNumeroSeguro(m.cpu.usoSistemaPercent, -1),
+						usoJvmPercent: paraNumeroSeguro(m.cpu.usoJvmPercent, -1),
+						loadAverage: paraNumeroSeguro(m.cpu.loadAverage, -1)
+					},
+					memoria: {
+						...m.memoria,
+						heap: {
+							...m.memoria.heap,
+							inicialBytes: paraNumeroSeguro(m.memoria.heap.inicialBytes, 0),
+							usadoBytes: paraNumeroSeguro(m.memoria.heap.usadoBytes, 0),
+							comprometidoBytes: paraNumeroSeguro(m.memoria.heap.comprometidoBytes, 0),
+							maximoBytes: paraNumeroSeguro(m.memoria.heap.maximoBytes, 0),
+							usoPercent: paraNumeroSeguro(m.memoria.heap.usoPercent, 0)
+						},
+						nonHeap: {
+							...m.memoria.nonHeap,
+							inicialBytes: paraNumeroSeguro(m.memoria.nonHeap.inicialBytes, 0),
+							usadoBytes: paraNumeroSeguro(m.memoria.nonHeap.usadoBytes, 0),
+							comprometidoBytes: paraNumeroSeguro(m.memoria.nonHeap.comprometidoBytes, 0),
+							maximoBytes: paraNumeroSeguro(m.memoria.nonHeap.maximoBytes, 0),
+							usoPercent: paraNumeroSeguro(m.memoria.nonHeap.usoPercent, 0)
+						},
+						fisica: {
+							...m.memoria.fisica,
+							totalBytes: paraNumeroSeguro(m.memoria.fisica.totalBytes, 0),
+							usadoBytes: paraNumeroSeguro(m.memoria.fisica.usadoBytes, 0),
+							livreBytes: paraNumeroSeguro(m.memoria.fisica.livreBytes, 0),
+							usoPercent: paraNumeroSeguro(m.memoria.fisica.usoPercent, 0)
+						},
+						swap: {
+							...m.memoria.swap,
+							totalBytes: paraNumeroSeguro(m.memoria.swap.totalBytes, 0),
+							usadoBytes: paraNumeroSeguro(m.memoria.swap.usadoBytes, 0),
+							livreBytes: paraNumeroSeguro(m.memoria.swap.livreBytes, 0),
+							usoPercent: paraNumeroSeguro(m.memoria.swap.usoPercent, 0)
+						}
+					},
+					threads: {
+						...m.threads,
+						ativas: paraNumeroSeguro(m.threads.ativas, 0),
+						pico: paraNumeroSeguro(m.threads.pico, 0),
+						daemon: paraNumeroSeguro(m.threads.daemon, 0),
+						totalIniciadas: paraNumeroSeguro(m.threads.totalIniciadas, 0),
+						deadlocks: paraNumeroSeguro(m.threads.deadlocks, 0)
+					},
+					requisicoes: requisicoesNormalizadas
+				}
+			};
+		});
+
+		let somaRpsOnline = 0;
+		let somaTotalOnline = 0;
+		let somaMinutoOnline = 0;
+		let somaAndamentoOnline = 0;
+		let somaErrosOnline = 0;
+		for (const no of nosNormalizados) {
+			if (no.online && no.metricas?.requisicoes) {
+				somaRpsOnline += no.metricas.requisicoes.requisicoesPorSegundo;
+				somaTotalOnline += no.metricas.requisicoes.totalRequisicoes;
+				somaMinutoOnline += no.metricas.requisicoes.requisicoesUltimoMinuto;
+				somaAndamentoOnline += no.metricas.requisicoes.emAndamento;
+				somaErrosOnline += no.metricas.requisicoes.totalErros;
+			}
+		}
+
+		const resumo = clusterSnapshot.resumoCluster;
+		const rpsResumo = paraNumeroSeguro(resumo?.requisicoesPorSegundoTotal, 0);
+		const totalResumo = paraNumeroSeguro(resumo?.requisicoesTotalCluster, 0);
+		const minutoResumo = paraNumeroSeguro(resumo?.requisicoesUltimoMinutoTotal, 0);
+		const andamentoResumo = paraNumeroSeguro(resumo?.requisicoesEmAndamentoTotal, 0);
+		const errosResumo = paraNumeroSeguro(resumo?.errosHttpTotal, 0);
+
+		return {
+			...clusterSnapshot,
+			totalNos: paraNumeroSeguro(clusterSnapshot.totalNos, nosNormalizados.length),
+			nosOnline: paraNumeroSeguro(clusterSnapshot.nosOnline, 0),
+			nosOffline: paraNumeroSeguro(clusterSnapshot.nosOffline, 0),
+			nosSaudaveis: paraNumeroSeguro(clusterSnapshot.nosSaudaveis, 0),
+			nosAtencao: paraNumeroSeguro(clusterSnapshot.nosAtencao, 0),
+			nosCriticos: paraNumeroSeguro(clusterSnapshot.nosCriticos, 0),
+			resumoCluster: {
+				cpuMediaSistemaPercent: paraNumeroSeguro(resumo?.cpuMediaSistemaPercent, -1),
+				cpuMediaJvmPercent: paraNumeroSeguro(resumo?.cpuMediaJvmPercent, -1),
+				heapUsadoTotalBytes: paraNumeroSeguro(resumo?.heapUsadoTotalBytes, 0),
+				heapMaximoTotalBytes: paraNumeroSeguro(resumo?.heapMaximoTotalBytes, 0),
+				heapUsoMedioPercent: paraNumeroSeguro(resumo?.heapUsoMedioPercent, 0),
+				ramUsadaTotalBytes: paraNumeroSeguro(resumo?.ramUsadaTotalBytes, 0),
+				ramTotalBytes: paraNumeroSeguro(resumo?.ramTotalBytes, 0),
+				ramUsoMedioPercent: paraNumeroSeguro(resumo?.ramUsoMedioPercent, 0),
+				threadsAtivasTotal: paraNumeroSeguro(resumo?.threadsAtivasTotal, 0),
+				deadlocksTotal: paraNumeroSeguro(resumo?.deadlocksTotal, 0),
+				requisicoesTotalCluster: totalResumo > 0 ? totalResumo : somaTotalOnline,
+				requisicoesPorSegundoTotal: rpsResumo > 0 ? rpsResumo : somaRpsOnline,
+				requisicoesUltimoMinutoTotal: minutoResumo > 0 ? minutoResumo : somaMinutoOnline,
+				requisicoesEmAndamentoTotal: andamentoResumo > 0 ? andamentoResumo : somaAndamentoOnline,
+				errosHttpTotal: errosResumo > 0 ? errosResumo : somaErrosOnline,
+				tempoMedioRespostaClusterMs: paraNumeroSeguro(resumo?.tempoMedioRespostaClusterMs, 0)
+			},
+			nos: nosNormalizados
+		};
 	}
 
 	private buildSecurityHeaders(noCache: boolean): HttpHeaders {

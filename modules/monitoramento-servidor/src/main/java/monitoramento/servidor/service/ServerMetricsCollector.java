@@ -18,6 +18,7 @@ import java.lang.management.ThreadMXBean;
 import java.net.InetAddress;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -25,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 
 import javax.management.MBeanServer;
+import javax.management.MBeanServerFactory;
 import javax.management.ObjectName;
 
 import monitoramento.servidor.dto.ServerMetricsDTO;
@@ -59,8 +61,10 @@ public class ServerMetricsCollector {
 
 	private static final Log _log = LogFactoryUtil.getLog(ServerMetricsCollector.class);
 	private static final String _OS_OBJECT_NAME = "java.lang:type=OperatingSystem";
-	private static final String _CATALINA_GRP_QUERY = "Catalina:type=GlobalRequestProcessor,name=*";
-	private static final String _CATALINA_THREAD_POOL_QUERY = "Catalina:type=ThreadPool,name=*";
+	private static final String _TOMCAT_GRP_QUERY = "*:type=GlobalRequestProcessor,*";
+	private static final String _TOMCAT_THREAD_POOL_QUERY = "*:type=ThreadPool,*";
+
+	private static volatile boolean _jmxWarningLogged;
 
 	private static volatile String _cachedHostname;
 
@@ -384,32 +388,48 @@ public class ServerMetricsCollector {
 		long tomcatBytesSent = 0L;
 		long tomcatBytesReceived = 0L;
 		int tomcatThreadsBusy = 0;
+		int tomcatConnectorsCount = 0;
 		boolean tomcatDisponivel = false;
 
 		try {
-			MBeanServer server = ManagementFactory.getPlatformMBeanServer();
-			Set<ObjectName> processors = server.queryNames(new ObjectName(_CATALINA_GRP_QUERY), null);
+			ObjectName grpPattern = new ObjectName(_TOMCAT_GRP_QUERY);
+			ObjectName poolPattern = new ObjectName(_TOMCAT_THREAD_POOL_QUERY);
+			Set<String> seenProcessors = new HashSet<>();
+			Set<String> seenPools = new HashSet<>();
 
-			if (processors != null && !processors.isEmpty()) {
-				tomcatDisponivel = true;
-				for (ObjectName proc : processors) {
-					tomcatRequests += readMBeanLong(server, proc, "requestCount");
-					tomcatErrors += readMBeanLong(server, proc, "errorCount");
-					tomcatProcessingTimeMs += readMBeanLong(server, proc, "processingTime");
-					tomcatBytesSent += readMBeanLong(server, proc, "bytesSent");
-					tomcatBytesReceived += readMBeanLong(server, proc, "bytesReceived");
+			for (MBeanServer server : discoverMBeanServers()) {
+				Set<ObjectName> processors = server.queryNames(grpPattern, null);
+				if (processors != null && !processors.isEmpty()) {
+					for (ObjectName proc : processors) {
+						if (seenProcessors.add(proc.getCanonicalName())) {
+							tomcatDisponivel = true;
+							tomcatConnectorsCount++;
+							tomcatRequests += readMBeanLong(server, proc, "requestCount");
+							tomcatErrors += readMBeanLong(server, proc, "errorCount");
+							tomcatProcessingTimeMs += readMBeanLong(server, proc, "processingTime");
+							tomcatBytesSent += readMBeanLong(server, proc, "bytesSent");
+							tomcatBytesReceived += readMBeanLong(server, proc, "bytesReceived");
+						}
+					}
 				}
-			}
 
-			Set<ObjectName> threadPools = server.queryNames(new ObjectName(_CATALINA_THREAD_POOL_QUERY), null);
-			if (threadPools != null && !threadPools.isEmpty()) {
-				for (ObjectName pool : threadPools) {
-					tomcatThreadsBusy += (int) readMBeanLong(server, pool, "currentThreadsBusy");
+				Set<ObjectName> threadPools = server.queryNames(poolPattern, null);
+				if (threadPools != null && !threadPools.isEmpty()) {
+					for (ObjectName pool : threadPools) {
+						if (seenPools.add(pool.getCanonicalName())) {
+							tomcatThreadsBusy += (int) readMBeanLong(server, pool, "currentThreadsBusy");
+						}
+					}
 				}
 			}
 		}
-		catch (Exception ignored) {
-			// Execução fora do Tomcat (ex.: testes unitários)
+		catch (Exception exception) {
+			if (!_jmxWarningLogged) {
+				_jmxWarningLogged = true;
+				_log.warn(
+					"Não foi possível consultar MBeans JMX do Tomcat para métricas HTTP; usando filtros HTTP.",
+					exception);
+			}
 		}
 
 		TomcatRequestRateTracker.RateSnapshot tomcatRate = tomcatDisponivel
@@ -438,9 +458,37 @@ public class ServerMetricsCollector {
 		dto.setTempoMedioRespostaMs(tempoMedioMs);
 		dto.setBytesEnviados(tomcatBytesSent);
 		dto.setBytesRecebidos(tomcatBytesReceived);
-		dto.setFonte(tomcatDisponivel ? "Tomcat JMX + Filtro HTTP" : "Filtro HTTP");
+		dto.setFonte(
+			tomcatDisponivel
+				? "Tomcat JMX (" + tomcatConnectorsCount + " conector(es)) + Filtro HTTP"
+				: "Filtro HTTP (Portal + OSGi)");
 
 		return dto;
+	}
+
+	protected List<MBeanServer> discoverMBeanServers() {
+		List<MBeanServer> servers = new ArrayList<>();
+		try {
+			List<MBeanServer> found = MBeanServerFactory.findMBeanServer(null);
+			if (found != null) {
+				for (MBeanServer candidate : found) {
+					if (candidate != null && !servers.contains(candidate)) {
+						servers.add(candidate);
+					}
+				}
+			}
+		}
+		catch (Exception exception) {
+			if (_log.isDebugEnabled()) {
+				_log.debug("Falha ao enumerar MBeanServers via MBeanServerFactory.", exception);
+			}
+		}
+
+		MBeanServer platform = ManagementFactory.getPlatformMBeanServer();
+		if (platform != null && !servers.contains(platform)) {
+			servers.add(platform);
+		}
+		return servers;
 	}
 
 	private long readMBeanLong(MBeanServer server, ObjectName objectName, String attribute) {

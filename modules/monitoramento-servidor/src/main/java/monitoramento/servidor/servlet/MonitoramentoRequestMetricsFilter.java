@@ -1,13 +1,11 @@
 package monitoramento.servidor.servlet;
 
-import java.io.IOException;
+import com.liferay.portal.kernel.log.Log;
+import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.servlet.BaseFilter;
 
 import javax.servlet.Filter;
 import javax.servlet.FilterChain;
-import javax.servlet.FilterConfig;
-import javax.servlet.ServletException;
-import javax.servlet.ServletRequest;
-import javax.servlet.ServletResponse;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
@@ -17,14 +15,16 @@ import monitoramento.servidor.service.RequestMetricsTracker;
 import org.osgi.service.component.annotations.Component;
 
 /**
- * Filtro HTTP OSGi registrado no contexto raiz do portal Liferay para
- * contabilizar em tempo real as requisições recebidas pelo nó, ignorando as
- * chamadas internas do próprio painel de monitoramento.
+ * Filtro HTTP nativo do Liferay (BaseFilter) registrado antes do Virtual Host
+ * Filter no contexto raiz do portal para contabilizar em tempo real todas as
+ * requisições recebidas pelo nó, ignorando chamadas internas de polling do
+ * próprio painel de monitoramento e evitando dupla contagem com o filtro OSGi
+ * HTTP Whiteboard.
  */
 @Component(
 	immediate = true,
 	property = {
-		"before-filter=Auto Login Filter",
+		"before-filter=Virtual Host Filter",
 		"dispatcher=REQUEST",
 		"servlet-context-name=",
 		"servlet-filter-name=Monitoramento Servidor Request Metrics Filter",
@@ -32,7 +32,11 @@ import org.osgi.service.component.annotations.Component;
 	},
 	service = Filter.class
 )
-public class MonitoramentoRequestMetricsFilter implements Filter {
+public class MonitoramentoRequestMetricsFilter extends BaseFilter {
+
+	public static final String ATTR_REQUEST_COUNTED = "monitoramento.servidor.request.counted";
+
+	private static final Log _log = LogFactoryUtil.getLog(MonitoramentoRequestMetricsFilter.class);
 
 	private final RequestMetricsTracker _tracker;
 
@@ -45,51 +49,72 @@ public class MonitoramentoRequestMetricsFilter implements Filter {
 	}
 
 	@Override
-	public void init(FilterConfig filterConfig) {
-		// Nenhuma inicialização adicional necessária
+	public boolean isFilterEnabled() {
+		return true;
 	}
 
 	@Override
-	public void doFilter(
-			ServletRequest servletRequest, ServletResponse servletResponse, FilterChain filterChain)
-		throws IOException, ServletException {
+	public boolean isFilterEnabled(
+		HttpServletRequest httpServletRequest, HttpServletResponse httpServletResponse) {
 
-		if (!(servletRequest instanceof HttpServletRequest) ||
-			!(servletResponse instanceof HttpServletResponse)) {
+		return !shouldIgnore(httpServletRequest);
+	}
 
-			filterChain.doFilter(servletRequest, servletResponse);
+	@Override
+	protected Log getLog() {
+		return _log;
+	}
+
+	@Override
+	protected void processFilter(
+			HttpServletRequest httpRequest, HttpServletResponse httpResponse, FilterChain filterChain)
+		throws Exception {
+
+		trackHttpRequest(_tracker, httpRequest, httpResponse, filterChain);
+	}
+
+	static void trackHttpRequest(
+			RequestMetricsTracker tracker,
+			HttpServletRequest httpRequest,
+			HttpServletResponse httpResponse,
+			FilterChain filterChain)
+		throws Exception {
+
+		if (shouldIgnoreRequest(httpRequest) ||
+			Boolean.TRUE.equals(httpRequest.getAttribute(ATTR_REQUEST_COUNTED))) {
+
+			filterChain.doFilter(httpRequest, httpResponse);
 			return;
 		}
 
-		HttpServletRequest httpRequest = (HttpServletRequest) servletRequest;
-		HttpServletResponse httpResponse = (HttpServletResponse) servletResponse;
-
-		if (shouldIgnore(httpRequest)) {
-			filterChain.doFilter(servletRequest, servletResponse);
-			return;
-		}
+		httpRequest.setAttribute(ATTR_REQUEST_COUNTED, Boolean.TRUE);
 
 		long startNanos = System.nanoTime();
 		boolean completedNormally = false;
-		_tracker.onRequestStart();
+		tracker.onRequestStart();
 
 		try {
-			filterChain.doFilter(servletRequest, servletResponse);
+			filterChain.doFilter(httpRequest, httpResponse);
 			completedNormally = true;
 		}
 		finally {
 			long durationMs = Math.max(0L, (System.nanoTime() - startNanos) / 1_000_000L);
-			int status = completedNormally ? httpResponse.getStatus() : HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
-			_tracker.onRequestEnd(durationMs, status);
+			int status = completedNormally
+				? httpResponse.getStatus()
+				: HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
+			tracker.onRequestEnd(durationMs, status);
 		}
 	}
 
-	@Override
-	public void destroy() {
-		// Nenhum recurso externo a liberar
+	protected boolean shouldIgnore(HttpServletRequest request) {
+		return shouldIgnoreRequest(request);
 	}
 
-	protected boolean shouldIgnore(HttpServletRequest request) {
+	static boolean shouldIgnoreRequest(HttpServletRequest request) {
+		if (request == null) {
+			return true;
+		}
+
 		String uri = request.getRequestURI();
 		if (uri != null &&
 			(uri.contains("/monitoramento-servidor-node/") ||

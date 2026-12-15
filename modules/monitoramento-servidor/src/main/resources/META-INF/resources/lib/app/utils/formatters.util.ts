@@ -2,18 +2,30 @@ export type NivelIndicador = 'saudavel' | 'atencao' | 'critico';
 
 const UNIDADES_BYTES = ['B', 'KB', 'MB', 'GB', 'TB'];
 
-export function formatarBytes(bytes: number | null | undefined): string {
-	if (bytes === null || bytes === undefined || !Number.isFinite(bytes)) {
+export function paraNumeroSeguro(valor: unknown, padrao = 0): number {
+	if (valor === null || valor === undefined || valor === '') {
+		return padrao;
+	}
+	const numero = typeof valor === 'number' ? valor : Number(valor);
+	return Number.isFinite(numero) ? numero : padrao;
+}
+
+export function formatarBytes(bytes: number | string | null | undefined): string {
+	if (bytes === null || bytes === undefined || bytes === '') {
 		return 'N/D';
 	}
-	if (bytes < 0) {
+	const numerico = paraNumeroSeguro(bytes, Number.NaN);
+	if (!Number.isFinite(numerico)) {
+		return 'N/D';
+	}
+	if (numerico < 0) {
 		return 'Ilimitado';
 	}
-	if (bytes === 0) {
+	if (numerico === 0) {
 		return '0 B';
 	}
 
-	let valor = bytes;
+	let valor = numerico;
 	let indice = 0;
 	while (valor >= 1024 && indice < UNIDADES_BYTES.length - 1) {
 		valor /= 1024;
@@ -24,11 +36,12 @@ export function formatarBytes(bytes: number | null | undefined): string {
 	return `${valor.toFixed(casas)} ${UNIDADES_BYTES[indice]}`;
 }
 
-export function formatarPercentual(valor: number | null | undefined): string {
-	if (valor === null || valor === undefined || !Number.isFinite(valor) || valor < 0) {
+export function formatarPercentual(valor: number | string | null | undefined): string {
+	const numerico = paraNumeroSeguro(valor, Number.NaN);
+	if (!Number.isFinite(numerico) || numerico < 0) {
 		return 'N/D';
 	}
-	return `${valor.toFixed(1)}%`;
+	return `${numerico.toFixed(1)}%`;
 }
 
 export function formatarHorario(isoString: string | null | undefined): string {
@@ -60,46 +73,80 @@ export function formatarDataHora(isoString: string | null | undefined): string {
 }
 
 export function nivelPorPercentual(
-	valor: number | null | undefined,
+	valor: number | string | null | undefined,
 	limiteAtencao = 75,
 	limiteCritico = 90
 ): NivelIndicador {
-	if (valor === null || valor === undefined || !Number.isFinite(valor) || valor < 0) {
+	const numerico = paraNumeroSeguro(valor, Number.NaN);
+	if (!Number.isFinite(numerico) || numerico < 0) {
 		return 'saudavel';
 	}
-	if (valor >= limiteCritico) {
+	if (numerico >= limiteCritico) {
 		return 'critico';
 	}
-	if (valor >= limiteAtencao) {
+	if (numerico >= limiteAtencao) {
 		return 'atencao';
 	}
 	return 'saudavel';
 }
 
-export function limitarPercentual(valor: number | null | undefined): number {
-	if (valor === null || valor === undefined || !Number.isFinite(valor) || valor < 0) {
+export function limitarPercentual(valor: number | string | null | undefined): number {
+	const numerico = paraNumeroSeguro(valor, Number.NaN);
+	if (!Number.isFinite(numerico) || numerico < 0) {
 		return 0;
 	}
-	return Math.min(100, Math.max(0, valor));
+	return Math.min(100, Math.max(0, numerico));
 }
 
-export function formatarNumeroCompacto(valor: number | null | undefined): string {
-	if (valor === null || valor === undefined || !Number.isFinite(valor)) {
+export function formatarNumeroCompacto(valor: number | string | null | undefined): string {
+	const numerico = paraNumeroSeguro(valor, Number.NaN);
+	if (!Number.isFinite(numerico)) {
 		return '0';
 	}
-	if (valor >= 1_000_000) {
-		return `${(valor / 1_000_000).toFixed(2)}M`;
+	if (numerico >= 1_000_000) {
+		return `${(numerico / 1_000_000).toFixed(2)}M`;
 	}
-	if (valor >= 10_000) {
-		return `${(valor / 1_000).toFixed(1)}k`;
+	if (numerico >= 10_000) {
+		return `${(numerico / 1_000).toFixed(1)}k`;
 	}
-	return Math.round(valor).toLocaleString('pt-BR');
+	return Math.round(numerico).toLocaleString('pt-BR');
 }
 
-export function formatarRps(valor: number | null | undefined): string {
-	if (valor === null || valor === undefined || !Number.isFinite(valor) || valor <= 0) {
+export function formatarRps(valor: number | string | null | undefined): string {
+	const numerico = paraNumeroSeguro(valor, Number.NaN);
+	if (!Number.isFinite(numerico) || numerico <= 0) {
 		return '0 req/s';
 	}
-	const inteiro = Math.max(1, Math.round(valor));
+	const inteiro = Math.max(1, Math.round(numerico));
 	return `${inteiro.toLocaleString('pt-BR')} req/s`;
+}
+
+export function classeTextoPorNivel(nivel: NivelIndicador): string {
+	if (nivel === 'critico') {
+		return 'text-danger';
+	}
+	if (nivel === 'atencao') {
+		return 'text-warning';
+	}
+	return 'text-success';
+}
+
+export function classeBarraPorNivel(nivel: NivelIndicador): string {
+	if (nivel === 'critico') {
+		return 'bg-danger';
+	}
+	if (nivel === 'atencao') {
+		return 'bg-warning';
+	}
+	return 'bg-primary';
+}
+
+export function classeBadgePorStatus(status: string | null | undefined): string {
+	if (status === 'CRITICO' || status === 'OFFLINE') {
+		return 'badge-danger';
+	}
+	if (status === 'ATENCAO') {
+		return 'badge-warning';
+	}
+	return 'badge-success';
 }

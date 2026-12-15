@@ -59,15 +59,15 @@ export class AppComponent implements OnInit, OnDestroy {
 	readonly statusClasse = computed(() => {
 		const status = this.cluster()?.statusGeral ?? this.metricas()?.statusGeral;
 		if (status === 'CRITICO') {
-			return 'status-critico';
+			return 'badge-danger';
 		}
 		if (status === 'ATENCAO') {
-			return 'status-atencao';
+			return 'badge-warning';
 		}
 		if (status === 'SAUDAVEL') {
-			return 'status-saudavel';
+			return 'badge-success';
 		}
-		return 'status-neutro';
+		return 'badge-secondary';
 	});
 
 	ngOnInit(): void {

@@ -129,4 +129,58 @@ describe('MonitoramentoService', () => {
 		service.selecionarNo('no-05');
 		expect(service.noSelecionadoId()).toBe('no-05');
 	});
+
+	it('deve normalizar longs serializados como string pelo Liferay e agregar 1 nó online com 12 offline', () => {
+		const service = setup();
+		const base = criarClusterMock();
+		const nosOffline = Array.from({ length: 12 }, (_, idx) => ({
+			id: `no-off-${idx + 1}`,
+			nome: `Nó Offline ${idx + 1}`,
+			url: `http://10.0.0.${idx + 20}:8080`,
+			local: false,
+			online: false,
+			statusGeral: 'OFFLINE' as const,
+			latenciaMs: 3000,
+			erro: 'Connection refused'
+		}));
+
+		// Simula JSONObjectImpl do Liferay serializando campos long como string
+		const snapshotComStrings = {
+			...base,
+			modoCluster: true,
+			totalNos: 13,
+			nosOnline: 1,
+			nosOffline: 12,
+			resumoCluster: {
+				...base.resumoCluster,
+				requisicoesPorSegundoTotal: '250' as unknown as number,
+				requisicoesTotalCluster: '15000' as unknown as number,
+				requisicoesUltimoMinutoTotal: '4800' as unknown as number,
+				requisicoesEmAndamentoTotal: '18' as unknown as number
+			},
+			nos: [
+				{
+					...base.nos[0],
+					metricas: {
+						...base.nos[0].metricas!,
+						requisicoes: {
+							...base.nos[0].metricas!.requisicoes,
+							requisicoesPorSegundo: '250' as unknown as number,
+							totalRequisicoes: '15000' as unknown as number,
+							requisicoesUltimoMinuto: '4800' as unknown as number,
+							emAndamento: '18' as unknown as number
+						}
+					}
+				},
+				...nosOffline
+			]
+		};
+
+		service.aplicarClusterSnapshot(snapshotComStrings);
+
+		expect(service.cluster()?.resumoCluster.requisicoesPorSegundoTotal).toBe(250);
+		expect(service.historicoCluster().length).toBe(1);
+		expect(service.historicoCluster()[0].requisicoesPorSegundo).toBe(250);
+		expect(service.historicoCluster()[0].requisicoesEmAndamento).toBe(18);
+	});
 });

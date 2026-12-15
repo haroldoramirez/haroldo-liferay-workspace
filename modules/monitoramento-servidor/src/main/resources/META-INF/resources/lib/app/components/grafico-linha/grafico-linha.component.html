@@ -1,92 +1,106 @@
-<div class="grafico-card">
-	<div class="grafico-header">
-		<div>
-			<h3 class="grafico-titulo">{{ titulo() }}</h3>
+<div class="card shadow-sm h-100">
+	<div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-start">
+		<div class="mr-2 mb-1">
+			<h3 class="h6 font-weight-bold mb-0">{{ titulo() }}</h3>
 			@if (subtitulo()) {
-				<p class="grafico-subtitulo">{{ subtitulo() }}</p>
+				<p class="small text-muted mb-0">{{ subtitulo() }}</p>
 			}
 		</div>
-		<div class="grafico-legenda">
+		<div class="d-flex flex-wrap align-items-center">
 			@for (serie of seriesRenderizadas(); track serie.nome) {
-				<span class="legenda-item">
-					<span class="legenda-cor" [style.background]="serie.cor"></span>
-					<span class="legenda-nome">{{ serie.nome }}</span>
-					<strong class="legenda-valor">
-						{{ formatarValorLegenda(serie.ultimoValor) }}
-					</strong>
+				<span class="badge badge-light border mr-2 mb-1 font-weight-normal">
+					<span
+						class="d-inline-block rounded-circle mr-1"
+						style="width: 8px; height: 8px;"
+						[style.background]="serie.cor">
+					</span>
+					<span class="mr-1">{{ serie.nome }}</span>
+					<strong>{{ formatarValorLegenda(serie.ultimoValor) }}</strong>
 				</span>
 			}
 		</div>
 	</div>
 
-	@if (temDados()) {
-		<div class="grafico-canvas">
-			<svg
-				[attr.viewBox]="'0 0 ' + largura + ' ' + altura"
-				preserveAspectRatio="none"
-				class="grafico-svg"
-				role="img"
-				[attr.aria-label]="titulo()">
-				@for (linha of linhasGrade(); track linha.y) {
-					<line
-						[attr.x1]="padEsquerda"
-						[attr.x2]="largura - padDireita"
-						[attr.y1]="linha.y"
-						[attr.y2]="linha.y"
-						class="grade-linha" />
-					<text
-						[attr.x]="padEsquerda - 6"
-						[attr.y]="linha.y + 3"
-						class="grade-texto">
-						{{ linha.rotulo }}
+	<div class="card-body">
+		@if (temDados()) {
+			<div style="height: 190px;">
+				<svg
+					[attr.viewBox]="'0 0 ' + largura + ' ' + altura"
+					preserveAspectRatio="none"
+					class="w-100 h-100 d-block"
+					role="img"
+					[attr.aria-label]="titulo()">
+					@for (linha of linhasGrade(); track linha.y) {
+						<line
+							[attr.x1]="padEsquerda()"
+							[attr.x2]="largura - padDireita"
+							[attr.y1]="linha.y"
+							[attr.y2]="linha.y"
+							stroke="#dee2e6"
+							stroke-width="1"
+							stroke-dasharray="3 3" />
+						<text
+							[attr.x]="padEsquerda() - 6"
+							[attr.y]="linha.y + 3"
+							font-size="10"
+							fill="#6c757d"
+							text-anchor="end">
+							{{ linha.rotulo }}
+						</text>
+					}
+
+					@for (serie of seriesRenderizadas(); track serie.nome; let idx = $index) {
+						@if (idx === 0 && serie.areaPath) {
+							<path
+								[attr.d]="serie.areaPath"
+								[attr.fill]="serie.cor"
+								fill-opacity="0.12" />
+						}
+						@if (serie.polyline) {
+							<polyline
+								[attr.points]="serie.polyline"
+								[attr.stroke]="serie.cor"
+								fill="none"
+								stroke-width="2.25"
+								stroke-linecap="round"
+								stroke-linejoin="round" />
+							<circle
+								[attr.cx]="serie.ultimoX"
+								[attr.cy]="serie.ultimoY"
+								r="3.5"
+								[attr.fill]="serie.cor"
+								stroke="#ffffff"
+								stroke-width="1.5" />
+						}
+					}
+
+					<text [attr.x]="padEsquerda()" [attr.y]="altura - 6" font-size="10" fill="#6c757d">
+						{{ primeiroRotulo() }}
 					</text>
-				}
-
-				@for (serie of seriesRenderizadas(); track serie.nome; let idx = $index) {
-					@if (idx === 0 && serie.areaPath) {
-						<path
-							[attr.d]="serie.areaPath"
-							[attr.fill]="serie.cor"
-							class="serie-area" />
+					@if (rotuloMeio()) {
+						<text
+							[attr.x]="(padEsquerda() + largura - padDireita) / 2"
+							[attr.y]="altura - 6"
+							font-size="10"
+							fill="#6c757d"
+							text-anchor="middle">
+							{{ rotuloMeio() }}
+						</text>
 					}
-					@if (serie.polyline) {
-						<polyline
-							[attr.points]="serie.polyline"
-							[attr.stroke]="serie.cor"
-							class="serie-linha" />
-						<circle
-							[attr.cx]="serie.ultimoX"
-							[attr.cy]="serie.ultimoY"
-							r="3.5"
-							[attr.fill]="serie.cor"
-							class="serie-ponto" />
-					}
-				}
-
-				<text [attr.x]="padEsquerda" [attr.y]="altura - 6" class="eixo-x-texto">
-					{{ primeiroRotulo() }}
-				</text>
-				@if (rotuloMeio()) {
 					<text
-						[attr.x]="(padEsquerda + largura - padDireita) / 2"
+						[attr.x]="largura - padDireita"
 						[attr.y]="altura - 6"
-						text-anchor="middle"
-						class="eixo-x-texto">
-						{{ rotuloMeio() }}
+						font-size="10"
+						fill="#6c757d"
+						text-anchor="end">
+						{{ ultimoRotulo() }}
 					</text>
-				}
-				<text
-					[attr.x]="largura - padDireita"
-					[attr.y]="altura - 6"
-					text-anchor="end"
-					class="eixo-x-texto">
-					{{ ultimoRotulo() }}
-				</text>
-			</svg>
-		</div>
-	} @else {
-		<div class="grafico-aguardando">
-			<span>Coletando amostras para exibir a tendência em tempo real...</span>
-		</div>
-	}
+				</svg>
+			</div>
+		} @else {
+			<div class="alert alert-light border text-muted text-center mb-0 py-5 grafico-aguardando">
+				<span>Coletando amostras para exibir a tendência em tempo real...</span>
+			</div>
+		}
+	</div>
 </div>

@@ -3,287 +3,333 @@
 @if (metricas(); as m) {
 	<!-- Faixa de Alertas / Saúde -->
 	@if (m.alertas.length > 0) {
-		<section class="alertas-box" [class]="'alertas-box status-' + m.statusGeral.toLowerCase()" role="status">
-			<div class="alertas-titulo">
+		<div
+			class="alert mb-3 alertas-box"
+			[class.alert-danger]="m.statusGeral === 'CRITICO'"
+			[class.alert-warning]="m.statusGeral !== 'CRITICO'"
+			role="status">
+			<div class="font-weight-bold mb-2">
 				Alertas ativos no servidor {{ noSelecionado()?.nome }} ({{ m.alertas.length }})
 			</div>
-			<ul class="alertas-lista">
+			<ul class="list-unstyled mb-0">
 				@for (alerta of m.alertas; track alerta.mensagem) {
-					<li class="alerta-item">
-						<span class="alerta-tag" [class]="'alerta-tag tag-' + alerta.nivel.toLowerCase()">
+					<li class="mb-1">
+						<span class="badge badge-pill mr-2" [class]="'badge badge-pill mr-2 ' + classeBadgePorStatus(alerta.nivel)">
 							{{ alerta.categoria }}
 						</span>
 						<span>{{ alerta.mensagem }}</span>
 					</li>
 				}
 			</ul>
-		</section>
+		</div>
 	} @else {
-		<section class="saude-ok-bar" role="status">
-			<span class="saude-ok-dot" aria-hidden="true"></span>
-			<span>
-				Nó <strong>{{ noSelecionado()?.nome || m.ambiente.hostname }}</strong> operando dentro dos parâmetros normais.
-			</span>
-		</section>
+		<div class="alert alert-success mb-3 saude-ok-bar" role="status">
+			Nó <strong>{{ noSelecionado()?.nome || m.ambiente.hostname }}</strong> operando dentro dos parâmetros normais.
+		</div>
 	}
 
 	<!-- Faixa Dedicada de Requisições HTTP do Nó -->
 	@if (m.requisicoes; as req) {
-		<section class="req-banner-card" aria-label="Requisições HTTP recebidas pelo servidor">
-			<div class="req-banner-topo">
+		<section class="card border-primary shadow-sm mb-3" aria-label="Requisições HTTP recebidas pelo servidor">
+			<div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center">
 				<div>
-					<h3 class="secao-titulo">Requisições HTTP Recebidas</h3>
-					<p class="secao-subtitulo">Fonte: {{ req.fonte || 'Filtro HTTP' }}</p>
+					<h3 class="h6 font-weight-bold mb-0">Requisições HTTP Recebidas</h3>
+					<p class="small text-muted mb-0">Fonte: {{ req.fonte || 'Filtro HTTP' }}</p>
 				</div>
-				<span class="kpi-chip chip-azul">{{ req.emAndamento }} em andamento agora</span>
+				<span class="badge badge-pill badge-primary">{{ req.emAndamento }} em andamento agora</span>
 			</div>
-			<div class="req-metricas-grid">
-				<div class="req-stat">
-					<span class="req-stat-label">Taxa atual</span>
-					<strong class="req-stat-valor destaque">{{ formatarRps(req.requisicoesPorSegundo) }}</strong>
-				</div>
-				<div class="req-stat">
-					<span class="req-stat-label">Último minuto</span>
-					<strong class="req-stat-valor">{{ formatarNumeroCompacto(req.requisicoesUltimoMinuto) }}</strong>
-				</div>
-				<div class="req-stat">
-					<span class="req-stat-label">Total acumulado</span>
-					<strong class="req-stat-valor">{{ formatarNumeroCompacto(req.totalRequisicoes) }}</strong>
-				</div>
-				<div class="req-stat">
-					<span class="req-stat-label">Pico observado</span>
-					<strong class="req-stat-valor">{{ formatarRps(req.picoRequisicoesPorSegundo) }}</strong>
-				</div>
-				<div class="req-stat">
-					<span class="req-stat-label">Tempo médio</span>
-					<strong class="req-stat-valor">{{ req.tempoMedioRespostaMs.toFixed(1) }} ms</strong>
-				</div>
-				<div class="req-stat">
-					<span class="req-stat-label">Erros (4xx/5xx)</span>
-					<strong class="req-stat-valor" [class.texto-critico]="req.totalErros > 0">
-						{{ formatarNumeroCompacto(req.totalErros) }}
-					</strong>
-				</div>
-				@if (req.bytesEnviados > 0 || req.bytesRecebidos > 0) {
-					<div class="req-stat">
-						<span class="req-stat-label">Tráfego (In / Out)</span>
-						<strong class="req-stat-valor-sm">
-							{{ formatarBytes(req.bytesRecebidos) }} / {{ formatarBytes(req.bytesEnviados) }}
-						</strong>
+			<div class="card-body">
+				<div class="row">
+					<div class="col-6 col-md-4 col-xl-2 mb-2">
+						<div class="border rounded p-2 bg-light h-100">
+							<div class="small font-weight-bold text-uppercase text-muted">Taxa atual</div>
+							<div class="h5 font-weight-bold text-primary mb-0">{{ formatarRps(req.requisicoesPorSegundo) }}</div>
+						</div>
 					</div>
-				}
+					<div class="col-6 col-md-4 col-xl-2 mb-2">
+						<div class="border rounded p-2 bg-light h-100">
+							<div class="small font-weight-bold text-uppercase text-muted">Último minuto</div>
+							<div class="h5 font-weight-bold mb-0">{{ formatarNumeroCompacto(req.requisicoesUltimoMinuto) }}</div>
+						</div>
+					</div>
+					<div class="col-6 col-md-4 col-xl-2 mb-2">
+						<div class="border rounded p-2 bg-light h-100">
+							<div class="small font-weight-bold text-uppercase text-muted">Total acumulado</div>
+							<div class="h5 font-weight-bold mb-0">{{ formatarNumeroCompacto(req.totalRequisicoes) }}</div>
+						</div>
+					</div>
+					<div class="col-6 col-md-4 col-xl-2 mb-2">
+						<div class="border rounded p-2 bg-light h-100">
+							<div class="small font-weight-bold text-uppercase text-muted">Pico observado</div>
+							<div class="h5 font-weight-bold mb-0">{{ formatarRps(req.picoRequisicoesPorSegundo) }}</div>
+						</div>
+					</div>
+					<div class="col-6 col-md-4 col-xl-2 mb-2">
+						<div class="border rounded p-2 bg-light h-100">
+							<div class="small font-weight-bold text-uppercase text-muted">Tempo médio</div>
+							<div class="h5 font-weight-bold mb-0">{{ req.tempoMedioRespostaMs.toFixed(1) }} ms</div>
+						</div>
+					</div>
+					<div class="col-6 col-md-4 col-xl-2 mb-2">
+						<div class="border rounded p-2 bg-light h-100">
+							<div class="small font-weight-bold text-uppercase text-muted">Erros (4xx/5xx)</div>
+							<div class="h5 font-weight-bold mb-0" [class.text-danger]="req.totalErros > 0">
+								{{ formatarNumeroCompacto(req.totalErros) }}
+							</div>
+						</div>
+					</div>
+					@if (req.bytesEnviados > 0 || req.bytesRecebidos > 0) {
+						<div class="col-12 mt-1">
+							<small class="text-muted">
+								Tráfego de rede (Recebido / Enviado):
+								<strong class="text-dark">{{ formatarBytes(req.bytesRecebidos) }} / {{ formatarBytes(req.bytesEnviados) }}</strong>
+							</small>
+						</div>
+					}
+				</div>
 			</div>
 		</section>
 	}
 
 	<!-- Cards Principais (KPIs) -->
-	<section class="kpi-grid" aria-label="Indicadores principais do servidor">
+	<section class="row" aria-label="Indicadores principais do servidor">
 		<!-- CPU -->
-		<article class="kpi-card">
-			<div class="kpi-header">
-				<span class="kpi-label">CPU do Servidor</span>
-				<span class="kpi-chip">{{ m.cpu.processadoresDisponiveis }} núcleos</span>
-			</div>
-			<div class="kpi-cpu-body">
-				<div class="cpu-gauge" aria-hidden="true">
-					<svg viewBox="0 0 84 84" class="cpu-gauge-svg">
-						<circle cx="42" cy="42" r="34" class="gauge-bg" />
-						<circle
-							cx="42"
-							cy="42"
-							r="34"
-							[class]="'gauge-fill nivel-' + cpuNivel()"
-							[attr.stroke-dasharray]="cpuRingCircumference"
-							[attr.stroke-dashoffset]="cpuRingOffset()" />
-					</svg>
-					<span class="cpu-gauge-text">
-						{{ formatarPercentual(m.cpu.usoSistemaPercent) }}
-					</span>
+		<div class="col-sm-6 col-xl-3 mb-3">
+			<div class="card shadow-sm h-100">
+				<div class="card-body d-flex flex-column">
+					<div class="d-flex justify-content-between align-items-center mb-2">
+						<span class="small font-weight-bold text-uppercase text-muted">CPU do Servidor</span>
+						<span class="badge badge-light border">{{ m.cpu.processadoresDisponiveis }} núcleos</span>
+					</div>
+					<div class="d-flex align-items-center my-auto">
+						<div class="position-relative mr-3 flex-shrink-0" style="width: 84px; height: 84px;" aria-hidden="true">
+							<svg viewBox="0 0 84 84" class="w-100 h-100" style="transform: rotate(-90deg);">
+								<circle cx="42" cy="42" r="34" fill="none" stroke="#e9ecef" stroke-width="8" />
+								<circle
+									cx="42"
+									cy="42"
+									r="34"
+									fill="none"
+									[attr.stroke]="cpuRingStroke()"
+									stroke-width="8"
+									stroke-linecap="round"
+									[attr.stroke-dasharray]="cpuRingCircumference"
+									[attr.stroke-dashoffset]="cpuRingOffset()" />
+							</svg>
+							<span
+								class="position-absolute d-flex align-items-center justify-content-center font-weight-bold small"
+								style="top: 0; right: 0; bottom: 0; left: 0;">
+								{{ formatarPercentual(m.cpu.usoSistemaPercent) }}
+							</span>
+						</div>
+						<div class="flex-grow-1 small">
+							<div class="d-flex justify-content-between text-muted mb-1">
+								<span>Processo JVM</span>
+								<strong class="text-dark">{{ formatarPercentual(m.cpu.usoJvmPercent) }}</strong>
+							</div>
+							<div class="d-flex justify-content-between text-muted mb-1">
+								<span>Load Average</span>
+								<strong class="text-dark">{{ formatarLoadAverage(m.cpu.loadAverage) }}</strong>
+							</div>
+							<div class="d-flex justify-content-between text-muted">
+								<span>Arquitetura</span>
+								<strong class="text-dark">{{ m.ambiente.arquitetura || 'N/D' }}</strong>
+							</div>
+						</div>
+					</div>
 				</div>
-				<div class="kpi-cpu-meta">
-					<div class="meta-linha">
-						<span>Processo JVM</span>
-						<strong>{{ formatarPercentual(m.cpu.usoJvmPercent) }}</strong>
-					</div>
-					<div class="meta-linha">
-						<span>Load Average</span>
-						<strong>{{ formatarLoadAverage(m.cpu.loadAverage) }}</strong>
-					</div>
-					<div class="meta-linha">
-						<span>Arquitetura</span>
-						<strong>{{ m.ambiente.arquitetura || 'N/D' }}</strong>
-					</div>
-				</div>
 			</div>
-		</article>
+		</div>
 
 		<!-- Memória Heap JVM -->
-		<article class="kpi-card">
-			<div class="kpi-header">
-				<span class="kpi-label">Memória Heap (JVM)</span>
-				<span class="kpi-valor-destaque" [class]="'kpi-valor-destaque texto-' + heapNivel()">
-					{{ formatarPercentual(m.memoria.heap.usoPercent) }}
-				</span>
-			</div>
-			<div class="kpi-metrica-principal">
-				<strong>{{ formatarBytes(m.memoria.heap.usadoBytes) }}</strong>
-				<span class="kpi-divisor">/ {{ formatarBytes(m.memoria.heap.maximoBytes) }}</span>
-			</div>
-			<div class="progresso-trilha" role="progressbar" [attr.aria-valuenow]="limitarPercentual(m.memoria.heap.usoPercent)" aria-valuemin="0" aria-valuemax="100">
-				<div
-					class="progresso-barra"
-					[class]="'progresso-barra barra-' + heapNivel()"
-					[style.width.%]="limitarPercentual(m.memoria.heap.usoPercent)">
-				</div>
-			</div>
-			<div class="kpi-rodape">
-				<span>Alocada (Committed): <strong>{{ formatarBytes(m.memoria.heap.comprometidoBytes) }}</strong></span>
-				<span>Non-Heap: <strong>{{ formatarBytes(m.memoria.nonHeap.usadoBytes) }}</strong></span>
-			</div>
-		</article>
-
-		<!-- Memória Física (RAM) -->
-		<article class="kpi-card">
-			<div class="kpi-header">
-				<span class="kpi-label">Memória Física (RAM)</span>
-				@if (m.memoria.fisica.disponivel) {
-					<span class="kpi-valor-destaque" [class]="'kpi-valor-destaque texto-' + ramNivel()">
-						{{ formatarPercentual(m.memoria.fisica.usoPercent) }}
-					</span>
-				} @else {
-					<span class="kpi-chip">Indisponível</span>
-				}
-			</div>
-			@if (m.memoria.fisica.disponivel) {
-				<div class="kpi-metrica-principal">
-					<strong>{{ formatarBytes(m.memoria.fisica.usadoBytes) }}</strong>
-					<span class="kpi-divisor">/ {{ formatarBytes(m.memoria.fisica.totalBytes) }}</span>
-				</div>
-				<div class="progresso-trilha" role="progressbar" [attr.aria-valuenow]="limitarPercentual(m.memoria.fisica.usoPercent)" aria-valuemin="0" aria-valuemax="100">
-					<div
-						class="progresso-barra"
-						[class]="'progresso-barra barra-' + ramNivel()"
-						[style.width.%]="limitarPercentual(m.memoria.fisica.usoPercent)">
+		<div class="col-sm-6 col-xl-3 mb-3">
+			<div class="card shadow-sm h-100">
+				<div class="card-body d-flex flex-column">
+					<div class="d-flex justify-content-between align-items-center mb-2">
+						<span class="small font-weight-bold text-uppercase text-muted">Memória Heap (JVM)</span>
+						<strong [class]="classeTextoPorNivel(heapNivel())">
+							{{ formatarPercentual(m.memoria.heap.usoPercent) }}
+						</strong>
+					</div>
+					<div class="h4 font-weight-bold mb-2">
+						{{ formatarBytes(m.memoria.heap.usadoBytes) }}
+						<small class="text-muted font-weight-normal" style="font-size: 0.85rem;">/ {{ formatarBytes(m.memoria.heap.maximoBytes) }}</small>
+					</div>
+					<div class="progress mb-3" style="height: 8px;" role="progressbar" [attr.aria-valuenow]="limitarPercentual(m.memoria.heap.usoPercent)" aria-valuemin="0" aria-valuemax="100">
+						<div
+							class="progress-bar"
+							[class]="'progress-bar ' + classeBarraPorNivel(heapNivel())"
+							[style.width.%]="limitarPercentual(m.memoria.heap.usoPercent)">
+						</div>
+					</div>
+					<div class="d-flex flex-wrap justify-content-between small text-muted mt-auto">
+						<span>Committed: <strong class="text-dark">{{ formatarBytes(m.memoria.heap.comprometidoBytes) }}</strong></span>
+						<span>Non-Heap: <strong class="text-dark">{{ formatarBytes(m.memoria.nonHeap.usadoBytes) }}</strong></span>
 					</div>
 				</div>
-				<div class="kpi-rodape">
-					<span>Livre: <strong>{{ formatarBytes(m.memoria.fisica.livreBytes) }}</strong></span>
-					@if (m.memoria.swap.disponivel) {
-						<span>Swap: <strong>{{ formatarPercentual(m.memoria.swap.usoPercent) }}</strong></span>
+			</div>
+		</div>
+
+		<!-- Memória Física (RAM) -->
+		<div class="col-sm-6 col-xl-3 mb-3">
+			<div class="card shadow-sm h-100">
+				<div class="card-body d-flex flex-column">
+					<div class="d-flex justify-content-between align-items-center mb-2">
+						<span class="small font-weight-bold text-uppercase text-muted">Memória Física (RAM)</span>
+						@if (m.memoria.fisica.disponivel) {
+							<strong [class]="classeTextoPorNivel(ramNivel())">
+								{{ formatarPercentual(m.memoria.fisica.usoPercent) }}
+							</strong>
+						} @else {
+							<span class="badge badge-light border">Indisponível</span>
+						}
+					</div>
+					@if (m.memoria.fisica.disponivel) {
+						<div class="h4 font-weight-bold mb-2">
+							{{ formatarBytes(m.memoria.fisica.usadoBytes) }}
+							<small class="text-muted font-weight-normal" style="font-size: 0.85rem;">/ {{ formatarBytes(m.memoria.fisica.totalBytes) }}</small>
+						</div>
+						<div class="progress mb-3" style="height: 8px;" role="progressbar" [attr.aria-valuenow]="limitarPercentual(m.memoria.fisica.usoPercent)" aria-valuemin="0" aria-valuemax="100">
+							<div
+								class="progress-bar"
+								[class]="'progress-bar ' + classeBarraPorNivel(ramNivel())"
+								[style.width.%]="limitarPercentual(m.memoria.fisica.usoPercent)">
+							</div>
+						</div>
+						<div class="d-flex flex-wrap justify-content-between small text-muted mt-auto">
+							<span>Livre: <strong class="text-dark">{{ formatarBytes(m.memoria.fisica.livreBytes) }}</strong></span>
+							@if (m.memoria.swap.disponivel) {
+								<span>Swap: <strong class="text-dark">{{ formatarPercentual(m.memoria.swap.usoPercent) }}</strong></span>
+							}
+						</div>
+					} @else {
+						<p class="small text-muted mb-0">Métricas de memória física não expostas pelo sistema operacional.</p>
 					}
 				</div>
-			} @else {
-				<p class="kpi-indisponivel">Métricas de memória física não expostas pelo sistema operacional.</p>
-			}
-		</article>
+			</div>
+		</div>
 
 		<!-- Threads & Uptime -->
-		<article class="kpi-card">
-			<div class="kpi-header">
-				<span class="kpi-label">Threads &amp; Uptime</span>
-				@if (m.threads.deadlocks > 0) {
-					<span class="kpi-chip chip-critico">{{ m.threads.deadlocks }} deadlock(s)</span>
-				} @else {
-					<span class="kpi-chip chip-ok">Sem deadlocks</span>
-				}
+		<div class="col-sm-6 col-xl-3 mb-3">
+			<div class="card shadow-sm h-100">
+				<div class="card-body d-flex flex-column">
+					<div class="d-flex justify-content-between align-items-center mb-2">
+						<span class="small font-weight-bold text-uppercase text-muted">Threads &amp; Uptime</span>
+						@if (m.threads.deadlocks > 0) {
+							<span class="badge badge-pill badge-danger">{{ m.threads.deadlocks }} deadlock(s)</span>
+						} @else {
+							<span class="badge badge-pill badge-success">Sem deadlocks</span>
+						}
+					</div>
+					<div class="h4 font-weight-bold mb-2">
+						{{ m.threads.ativas }}
+						<small class="text-muted font-weight-normal" style="font-size: 0.85rem;">threads ativas</small>
+					</div>
+					<div class="bg-light border rounded px-2 py-1 d-flex justify-content-between align-items-center mb-3">
+						<span class="small text-muted">Uptime da JVM</span>
+						<strong class="text-primary small">{{ m.ambiente.uptimeFormatado }}</strong>
+					</div>
+					<div class="d-flex flex-wrap justify-content-between small text-muted mt-auto">
+						<span>Pico: <strong class="text-dark">{{ m.threads.pico }}</strong></span>
+						<span>Daemon: <strong class="text-dark">{{ m.threads.daemon }}</strong></span>
+						<span>Classes: <strong class="text-dark">{{ m.classes.carregadas }}</strong></span>
+					</div>
+				</div>
 			</div>
-			<div class="kpi-metrica-principal">
-				<strong>{{ m.threads.ativas }}</strong>
-				<span class="kpi-divisor">threads ativas</span>
-			</div>
-			<div class="kpi-uptime-box">
-				<span class="uptime-label">Uptime da JVM</span>
-				<strong class="uptime-valor">{{ m.ambiente.uptimeFormatado }}</strong>
-			</div>
-			<div class="kpi-rodape">
-				<span>Pico: <strong>{{ m.threads.pico }}</strong></span>
-				<span>Daemon: <strong>{{ m.threads.daemon }}</strong></span>
-				<span>Classes: <strong>{{ m.classes.carregadas }}</strong></span>
-			</div>
-		</article>
+		</div>
 	</section>
 
 	<!-- Gráficos em Tempo Real -->
-	<section class="graficos-grid" aria-label="Tendências em tempo real">
-		<app-grafico-linha
-			titulo="Requisições HTTP em Tempo Real"
-			subtitulo="Taxa (req/s) e requisições em andamento neste nó"
-			[series]="seriesRequisicoes()"
-			[rotulos]="rotulosHistorico()"
-			unidade=""
-			[valorMaximo]="10"
-			[autoEscala]="true"
-			[inteiros]="true">
-		</app-grafico-linha>
+	<section class="row" aria-label="Tendências em tempo real">
+		<div class="col-lg-4 mb-3">
+			<app-grafico-linha
+				titulo="Requisições HTTP em Tempo Real"
+				subtitulo="Taxa (req/s) e requisições em andamento neste nó"
+				[series]="seriesRequisicoes()"
+				[rotulos]="rotulosHistorico()"
+				unidade=""
+				[valorMaximo]="10"
+				[autoEscala]="true"
+				[inteiros]="true">
+			</app-grafico-linha>
+		</div>
 
-		<app-grafico-linha
-			titulo="Uso de CPU em Tempo Real"
-			subtitulo="Últimas 30 coletas (Sistema Operacional vs Processo JVM)"
-			[series]="seriesCpu()"
-			[rotulos]="rotulosHistorico()"
-			unidade="%"
-			[valorMaximo]="100">
-		</app-grafico-linha>
+		<div class="col-lg-4 mb-3">
+			<app-grafico-linha
+				titulo="Uso de CPU em Tempo Real"
+				subtitulo="Últimas 30 coletas (Sistema Operacional vs Processo JVM)"
+				[series]="seriesCpu()"
+				[rotulos]="rotulosHistorico()"
+				unidade="%"
+				[valorMaximo]="100">
+			</app-grafico-linha>
+		</div>
 
-		<app-grafico-linha
-			titulo="Uso de Memória em Tempo Real"
-			subtitulo="Últimas 30 coletas (Heap JVM vs RAM Física)"
-			[series]="seriesMemoria()"
-			[rotulos]="rotulosHistorico()"
-			unidade="%"
-			[valorMaximo]="100">
-		</app-grafico-linha>
+		<div class="col-lg-4 mb-3">
+			<app-grafico-linha
+				titulo="Uso de Memória em Tempo Real"
+				subtitulo="Últimas 30 coletas (Heap JVM vs RAM Física)"
+				[series]="seriesMemoria()"
+				[rotulos]="rotulosHistorico()"
+				unidade="%"
+				[valorMaximo]="100">
+			</app-grafico-linha>
+		</div>
 	</section>
 
 	<!-- Armazenamento / Discos -->
-	<section class="secao-card" aria-label="Armazenamento em disco">
-		<div class="secao-header">
+	<section class="card shadow-sm mb-3" aria-label="Armazenamento em disco">
+		<div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center">
 			<div>
-				<h3 class="secao-titulo">Armazenamento / Volumes do Servidor</h3>
-				<p class="secao-subtitulo">Ocupação de espaço em disco nas partições acessíveis pela JVM</p>
+				<h3 class="h6 font-weight-bold mb-0">Armazenamento / Volumes do Servidor</h3>
+				<p class="small text-muted mb-0">Ocupação de espaço em disco nas partições acessíveis pela JVM</p>
 			</div>
-			<span class="kpi-chip">{{ m.discos.length }} volume(s)</span>
+			<span class="badge badge-light border">{{ m.discos.length }} volume(s)</span>
 		</div>
 
-		@if (m.discos.length > 0) {
-			<div class="discos-grid">
-				@for (disco of m.discos; track disco.caminho) {
-					<div class="disco-item">
-						<div class="disco-topo">
-							<strong class="disco-caminho">{{ disco.caminho }}</strong>
-							<span
-								class="disco-percent"
-								[class]="'disco-percent texto-' + nivelPorPercentual(disco.usoPercent, 85, 95)">
-								{{ formatarPercentual(disco.usoPercent) }}
-							</span>
-						</div>
-						<div class="progresso-trilha">
-							<div
-								class="progresso-barra"
-								[class]="'progresso-barra barra-' + nivelPorPercentual(disco.usoPercent, 85, 95)"
-								[style.width.%]="limitarPercentual(disco.usoPercent)">
+		<div class="card-body">
+			@if (m.discos.length > 0) {
+				<div class="row">
+					@for (disco of m.discos; track disco.caminho) {
+						<div class="col-md-6 col-xl-4 mb-3">
+							<div class="border rounded p-3 bg-light h-100">
+								<div class="d-flex justify-content-between align-items-center mb-2">
+									<strong class="text-break">{{ disco.caminho }}</strong>
+									<strong [class]="classeTextoPorNivel(nivelPorPercentual(disco.usoPercent, 85, 95))">
+										{{ formatarPercentual(disco.usoPercent) }}
+									</strong>
+								</div>
+								<div class="progress mb-2" style="height: 8px;">
+									<div
+										class="progress-bar"
+										[class]="'progress-bar ' + classeBarraPorNivel(nivelPorPercentual(disco.usoPercent, 85, 95))"
+										[style.width.%]="limitarPercentual(disco.usoPercent)">
+									</div>
+								</div>
+								<div class="d-flex flex-wrap justify-content-between small text-muted">
+									<span>Usado: <strong class="text-dark">{{ formatarBytes(disco.usadoBytes) }}</strong></span>
+									<span>Livre: <strong class="text-dark">{{ formatarBytes(disco.disponivelBytes) }}</strong></span>
+									<span>Total: <strong class="text-dark">{{ formatarBytes(disco.totalBytes) }}</strong></span>
+								</div>
 							</div>
 						</div>
-						<div class="disco-detalhes">
-							<span>Usado: <strong>{{ formatarBytes(disco.usadoBytes) }}</strong></span>
-							<span>Livre: <strong>{{ formatarBytes(disco.disponivelBytes) }}</strong></span>
-							<span>Total: <strong>{{ formatarBytes(disco.totalBytes) }}</strong></span>
-						</div>
-					</div>
-				}
-			</div>
-		} @else {
-			<p class="kpi-indisponivel">Nenhum volume de armazenamento foi detectado.</p>
-		}
+					}
+				</div>
+			} @else {
+				<p class="small text-muted mb-0">Nenhum volume de armazenamento foi detectado.</p>
+			}
+		</div>
 	</section>
 } @else if (noSelecionado(); as noOff) {
-	<div class="alertas-box status-critico" role="alert">
-		<div class="alertas-titulo">Nó {{ noOff.nome }} está offline</div>
-		<p class="kpi-indisponivel">{{ noOff.erro || 'Não foi possível obter métricas deste servidor.' }}</p>
+	<div class="alert alert-danger" role="alert">
+		<div class="font-weight-bold mb-1">Nó {{ noOff.nome }} está offline</div>
+		<p class="mb-0 small">{{ noOff.erro || 'Não foi possível obter métricas deste servidor.' }}</p>
 	</div>
 } @else if (carregando()) {
-	<div class="estado-vazio">
-		<div class="spinner-grande" aria-hidden="true"></div>
-		<p>Coletando telemetria inicial do servidor Liferay...</p>
+	<div class="card shadow-sm">
+		<div class="card-body text-center py-5 text-muted">
+			<div class="spinner-border text-primary mb-3" role="status" aria-hidden="true"></div>
+			<p class="mb-0">Coletando telemetria inicial do servidor Liferay...</p>
+		</div>
 	</div>
 }

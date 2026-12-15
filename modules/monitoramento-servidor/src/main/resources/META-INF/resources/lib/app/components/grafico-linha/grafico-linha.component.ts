@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { SerieGrafico } from '../../models/server-metrics.model';
+import { paraNumeroSeguro } from '../../utils/formatters.util';
 
 interface SerieRenderizada {
 	nome: string;
@@ -28,15 +29,16 @@ export class GraficoLinhaComponent {
 	readonly inteiros = input<boolean>(false);
 
 	formatarValorLegenda(valor: number): string {
+		const numerico = paraNumeroSeguro(valor, 0);
 		if (this.inteiros()) {
-			return `${Math.round(valor).toLocaleString('pt-BR')}${this.unidade()}`;
+			return `${Math.round(numerico).toLocaleString('pt-BR')}${this.unidade()}`;
 		}
-		return `${valor.toFixed(1)}${this.unidade()}`;
+		return `${numerico.toFixed(1)}${this.unidade()}`;
 	}
 
 	readonly largura = 520;
 	readonly altura = 180;
-	readonly padEsquerda = 44;
+	readonly padEsquerda = computed(() => (this.unidade().trim().length > 2 ? 68 : 44));
 	readonly padDireita = 14;
 	readonly padTopo = 14;
 	readonly padBase = 24;
@@ -48,8 +50,9 @@ export class GraficoLinhaComponent {
 		let maior = 0;
 		for (const serie of this.series()) {
 			for (const valor of serie.valores ?? []) {
-				if (Number.isFinite(valor) && valor > maior) {
-					maior = valor;
+				const numerico = paraNumeroSeguro(valor, 0);
+				if (numerico > maior) {
+					maior = numerico;
 				}
 			}
 		}
@@ -94,7 +97,8 @@ export class GraficoLinhaComponent {
 	readonly seriesRenderizadas = computed<SerieRenderizada[]>(() => {
 		const listaSeries = this.series();
 		const max = this.maximoEfetivo();
-		const larguraUtil = this.largura - this.padEsquerda - this.padDireita;
+		const padEsq = this.padEsquerda();
+		const larguraUtil = this.largura - padEsq - this.padDireita;
 		const alturaUtil = this.altura - this.padTopo - this.padBase;
 		const baseY = this.padTopo + alturaUtil;
 
@@ -108,15 +112,16 @@ export class GraficoLinhaComponent {
 					polyline: '',
 					areaPath: '',
 					ultimoValor: 0,
-					ultimoX: this.padEsquerda,
+					ultimoX: padEsq,
 					ultimoY: baseY
 				};
 			}
 
 			const passoX = total > 1 ? larguraUtil / (total - 1) : 0;
 			const coords = valores.map((valor, idx) => {
-				const clamped = Math.min(max, Math.max(0, Number.isFinite(valor) ? valor : 0));
-				const x = this.padEsquerda + idx * passoX;
+				const numerico = paraNumeroSeguro(valor, 0);
+				const clamped = Math.min(max, Math.max(0, numerico));
+				const x = padEsq + idx * passoX;
 				const y = this.padTopo + alturaUtil * (1 - clamped / max);
 				return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), valor: clamped };
 			});

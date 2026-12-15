@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { MonitoramentoService } from '../../services/monitoramento.service';
 import {
+	classeBarraPorNivel,
 	formatarBytes,
 	formatarDataHora,
 	formatarPercentual,
@@ -81,6 +82,7 @@ export class DetalhesJvmComponent {
 	readonly formatarDataHora = formatarDataHora;
 	readonly limitarPercentual = limitarPercentual;
 	readonly nivelPorPercentual = nivelPorPercentual;
+	readonly classeBarraPorNivel = classeBarraPorNivel;
 
 	solicitarGc(): void {
 		if (this.executandoGc()) {

@@ -2,210 +2,243 @@
 
 @if (metricas(); as m) {
 	<!-- Ambiente e Plataforma Liferay -->
-	<section class="detalhes-card" aria-label="Informações do ambiente e Liferay">
-		<div class="card-header-row">
-			<div>
-				<h3 class="card-titulo">Ambiente do Servidor &amp; Plataforma Liferay</h3>
-				<p class="card-subtitulo">Identificação do host, sistema operacional, JVM e instância Liferay</p>
-			</div>
+	<section class="card shadow-sm mb-3" aria-label="Informações do ambiente e Liferay">
+		<div class="card-header bg-white">
+			<h3 class="h6 font-weight-bold mb-0">Ambiente do Servidor &amp; Plataforma Liferay</h3>
+			<p class="small text-muted mb-0">Identificação do host, sistema operacional, JVM e instância Liferay</p>
 		</div>
 
-		<div class="info-grid">
-			<div class="info-item">
-				<span class="info-label">Hostname</span>
-				<strong class="info-valor">{{ m.ambiente.hostname || 'N/D' }}</strong>
-			</div>
-			<div class="info-item">
-				<span class="info-label">Sistema Operacional</span>
-				<strong class="info-valor">{{ m.ambiente.sistemaOperacional }} {{ m.ambiente.versaoSO }} ({{ m.ambiente.arquitetura }})</strong>
-			</div>
-			<div class="info-item">
-				<span class="info-label">Liferay Portal</span>
-				<strong class="info-valor">{{ m.ambiente.liferayReleaseInfo || m.ambiente.liferayVersion }}</strong>
-			</div>
-			<div class="info-item">
-				<span class="info-label">Build Liferay</span>
-				<strong class="info-valor">{{ m.ambiente.liferayBuildNumber || 'N/D' }}</strong>
-			</div>
-			<div class="info-item">
-				<span class="info-label">Servidor de Aplicação</span>
-				<strong class="info-valor">{{ m.ambiente.servidorAplicacao || 'N/D' }}</strong>
-			</div>
-			<div class="info-item">
-				<span class="info-label">Java / JVM</span>
-				<strong class="info-valor">{{ m.ambiente.javaVersion }} — {{ m.ambiente.javaVendor }}</strong>
-			</div>
-			<div class="info-item">
-				<span class="info-label">VM</span>
-				<strong class="info-valor">{{ m.ambiente.javaVmName || 'N/D' }}</strong>
-			</div>
-			<div class="info-item">
-				<span class="info-label">Início da JVM</span>
-				<strong class="info-valor">{{ formatarDataHora(m.ambiente.iniciadoEm) }}</strong>
-			</div>
-			<div class="info-item">
-				<span class="info-label">Classes Carregadas</span>
-				<strong class="info-valor">
-					{{ m.classes.carregadas }} ativas ({{ m.classes.totalCarregadas }} total / {{ m.classes.descarregadas }} descarregadas)
-				</strong>
+		<div class="card-body">
+			<div class="row">
+				<div class="col-sm-6 col-lg-4 mb-2">
+					<div class="border rounded p-2 bg-light h-100">
+						<div class="small font-weight-bold text-uppercase text-muted">Hostname</div>
+						<div class="font-weight-bold text-break">{{ m.ambiente.hostname || 'N/D' }}</div>
+					</div>
+				</div>
+				<div class="col-sm-6 col-lg-4 mb-2">
+					<div class="border rounded p-2 bg-light h-100">
+						<div class="small font-weight-bold text-uppercase text-muted">Sistema Operacional</div>
+						<div class="font-weight-bold text-break">{{ m.ambiente.sistemaOperacional }} {{ m.ambiente.versaoSO }} ({{ m.ambiente.arquitetura }})</div>
+					</div>
+				</div>
+				<div class="col-sm-6 col-lg-4 mb-2">
+					<div class="border rounded p-2 bg-light h-100">
+						<div class="small font-weight-bold text-uppercase text-muted">Liferay Portal</div>
+						<div class="font-weight-bold text-break">{{ m.ambiente.liferayReleaseInfo || m.ambiente.liferayVersion }}</div>
+					</div>
+				</div>
+				<div class="col-sm-6 col-lg-4 mb-2">
+					<div class="border rounded p-2 bg-light h-100">
+						<div class="small font-weight-bold text-uppercase text-muted">Build Liferay</div>
+						<div class="font-weight-bold">{{ m.ambiente.liferayBuildNumber || 'N/D' }}</div>
+					</div>
+				</div>
+				<div class="col-sm-6 col-lg-4 mb-2">
+					<div class="border rounded p-2 bg-light h-100">
+						<div class="small font-weight-bold text-uppercase text-muted">Servidor de Aplicação</div>
+						<div class="font-weight-bold text-break">{{ m.ambiente.servidorAplicacao || 'N/D' }}</div>
+					</div>
+				</div>
+				<div class="col-sm-6 col-lg-4 mb-2">
+					<div class="border rounded p-2 bg-light h-100">
+						<div class="small font-weight-bold text-uppercase text-muted">Java / JVM</div>
+						<div class="font-weight-bold text-break">{{ m.ambiente.javaVersion }} — {{ m.ambiente.javaVendor }}</div>
+					</div>
+				</div>
+				<div class="col-sm-6 col-lg-4 mb-2">
+					<div class="border rounded p-2 bg-light h-100">
+						<div class="small font-weight-bold text-uppercase text-muted">VM</div>
+						<div class="font-weight-bold text-break">{{ m.ambiente.javaVmName || 'N/D' }}</div>
+					</div>
+				</div>
+				<div class="col-sm-6 col-lg-4 mb-2">
+					<div class="border rounded p-2 bg-light h-100">
+						<div class="small font-weight-bold text-uppercase text-muted">Início da JVM</div>
+						<div class="font-weight-bold">{{ formatarDataHora(m.ambiente.iniciadoEm) }}</div>
+					</div>
+				</div>
+				<div class="col-sm-6 col-lg-4 mb-2">
+					<div class="border rounded p-2 bg-light h-100">
+						<div class="small font-weight-bold text-uppercase text-muted">Classes Carregadas</div>
+						<div class="font-weight-bold">
+							{{ m.classes.carregadas }} ativas ({{ m.classes.totalCarregadas }} total / {{ m.classes.descarregadas }} descarregadas)
+						</div>
+					</div>
+				</div>
 			</div>
 		</div>
 	</section>
 
 	<!-- Garbage Collection + Threads por Estado -->
-	<div class="duas-colunas">
-		<section class="detalhes-card" aria-label="Garbage Collectors">
-			<div class="card-header-row">
-				<div>
-					<h3 class="card-titulo">Garbage Collectors (JVM)</h3>
-					<p class="card-subtitulo">
-						Total: <strong>{{ totalColetasGc() }}</strong> coletas ({{ tempoTotalGcMs() }} ms acumulados)
-					</p>
-				</div>
-				<button
-					type="button"
-					class="btn-gc"
-					[disabled]="executandoGc()"
-					(click)="solicitarGc()">
-					@if (executandoGc()) {
-						Executando GC...
-					} @else {
-						Solicitar GC{{ noSelecionado() ? ' (' + noSelecionado()!.nome + ')' : '' }}
-					}
-				</button>
-			</div>
-
-			@if (ultimoResultadoGc(); as gcResult) {
-				<div class="gc-feedback" [class.gc-erro]="!gcResult.success" role="status">
-					<div>
-						<strong>{{ gcResult.message }}</strong>
-						@if (gcResult.success && gcResult.heapAntesBytes !== undefined) {
-							<div class="gc-feedback-detalhe">
-								Heap: {{ formatarBytes(gcResult.heapAntesBytes) }} →
-								{{ formatarBytes(gcResult.heapDepoisBytes) }}
-								(liberado: <strong>{{ formatarBytes(gcResult.memoriaLiberadaBytes) }}</strong>)
-							</div>
-						}
+	<div class="row">
+		<div class="col-lg-6 mb-3">
+			<section class="card shadow-sm h-100" aria-label="Garbage Collectors">
+				<div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center">
+					<div class="mr-2 mb-1">
+						<h3 class="h6 font-weight-bold mb-0">Garbage Collectors (JVM)</h3>
+						<p class="small text-muted mb-0">
+							Total: <strong>{{ totalColetasGc() }}</strong> coletas ({{ tempoTotalGcMs() }} ms acumulados)
+						</p>
 					</div>
 					<button
 						type="button"
-						class="btn-fechar"
-						aria-label="Fechar aviso de GC"
-						(click)="fecharResultadoGc()">
-						×
+						class="btn btn-sm btn-primary btn-gc"
+						[disabled]="executandoGc()"
+						(click)="solicitarGc()">
+						@if (executandoGc()) {
+							<span class="spinner-border spinner-border-sm mr-1" role="status" aria-hidden="true"></span>
+							Executando GC...
+						} @else {
+							Solicitar GC{{ noSelecionado() ? ' (' + noSelecionado()!.nome + ')' : '' }}
+						}
 					</button>
 				</div>
-			}
 
-			@if (m.garbageCollectors.length > 0) {
-				<div class="tabela-wrapper">
-					<table class="tabela-metricas">
-						<thead>
-							<tr>
-								<th>Coletor</th>
-								<th class="col-num">Execuções</th>
-								<th class="col-num">Tempo Total</th>
-								<th class="col-num">Média</th>
-							</tr>
-						</thead>
-						<tbody>
-							@for (gc of m.garbageCollectors; track gc.nome) {
-								<tr>
-									<td><strong>{{ gc.nome }}</strong></td>
-									<td class="col-num">{{ gc.execucoes }}</td>
-									<td class="col-num">{{ gc.tempoTotalMs }} ms</td>
-									<td class="col-num">{{ gc.tempoMedioMs.toFixed(2) }} ms</td>
-								</tr>
+				<div class="card-body">
+					@if (ultimoResultadoGc(); as gcResult) {
+						<div
+							class="alert alert-dismissible mb-3 gc-feedback"
+							[class.alert-success]="gcResult.success"
+							[class.alert-danger]="!gcResult.success"
+							role="status">
+							<strong>{{ gcResult.message }}</strong>
+							@if (gcResult.success && gcResult.heapAntesBytes !== undefined) {
+								<div class="small mt-1">
+									Heap: {{ formatarBytes(gcResult.heapAntesBytes) }} →
+									{{ formatarBytes(gcResult.heapDepoisBytes) }}
+									(liberado: <strong>{{ formatarBytes(gcResult.memoriaLiberadaBytes) }}</strong>)
+								</div>
 							}
-						</tbody>
-					</table>
-				</div>
-			} @else {
-				<p class="texto-vazio">Nenhum coletor de lixo reportado pela JVM.</p>
-			}
-		</section>
+							<button
+								type="button"
+								class="close"
+								aria-label="Fechar aviso de GC"
+								(click)="fecharResultadoGc()">
+								<span aria-hidden="true">&times;</span>
+							</button>
+						</div>
+					}
 
-		<section class="detalhes-card" aria-label="Distribuição de Threads">
-			<div class="card-header-row">
-				<div>
-					<h3 class="card-titulo">Distribuição de Threads por Estado</h3>
-					<p class="card-subtitulo">
+					@if (m.garbageCollectors.length > 0) {
+						<div class="table-responsive">
+							<table class="table table-sm table-hover mb-0">
+								<thead class="thead-light">
+									<tr>
+										<th>Coletor</th>
+										<th class="text-right">Execuções</th>
+										<th class="text-right">Tempo Total</th>
+										<th class="text-right">Média</th>
+									</tr>
+								</thead>
+								<tbody>
+									@for (gc of m.garbageCollectors; track gc.nome) {
+										<tr>
+											<td><strong>{{ gc.nome }}</strong></td>
+											<td class="text-right text-nowrap">{{ gc.execucoes }}</td>
+											<td class="text-right text-nowrap">{{ gc.tempoTotalMs }} ms</td>
+											<td class="text-right text-nowrap">{{ gc.tempoMedioMs.toFixed(2) }} ms</td>
+										</tr>
+									}
+								</tbody>
+							</table>
+						</div>
+					} @else {
+						<p class="small text-muted text-center mb-0">Nenhum coletor de lixo reportado pela JVM.</p>
+					}
+				</div>
+			</section>
+		</div>
+
+		<div class="col-lg-6 mb-3">
+			<section class="card shadow-sm h-100" aria-label="Distribuição de Threads">
+				<div class="card-header bg-white">
+					<h3 class="h6 font-weight-bold mb-0">Distribuição de Threads por Estado</h3>
+					<p class="small text-muted mb-0">
 						Ativas: <strong>{{ m.threads.ativas }}</strong> · Pico: <strong>{{ m.threads.pico }}</strong> · Total iniciadas: <strong>{{ m.threads.totalIniciadas }}</strong>
 					</p>
 				</div>
-			</div>
 
-			@if (m.threads.deadlocks > 0) {
-				<div class="deadlock-alerta" role="alert">
-					Atenção: {{ m.threads.deadlocks }} thread(s) em deadlock detectada(s)!
-				</div>
-			}
-
-			<div class="estados-lista">
-				@for (item of estadosThreads(); track item.estado) {
-					<div class="estado-linha">
-						<div class="estado-topo">
-							<span class="estado-nome">
-								<span class="estado-dot" [style.background]="item.cor"></span>
-								{{ item.estado }}
-							</span>
-							<span class="estado-contagem">
-								<strong>{{ item.quantidade }}</strong> ({{ item.percentual.toFixed(1) }}%)
-							</span>
+				<div class="card-body">
+					@if (m.threads.deadlocks > 0) {
+						<div class="alert alert-danger py-2 mb-3" role="alert">
+							<strong>Atenção:</strong> {{ m.threads.deadlocks }} thread(s) em deadlock detectada(s)!
 						</div>
-						<div class="barra-trilha">
-							<div
-								class="barra-fill"
-								[style.width.%]="item.percentual"
-								[style.background]="item.cor">
+					}
+
+					@for (item of estadosThreads(); track item.estado) {
+						<div class="mb-2">
+							<div class="d-flex justify-content-between align-items-center small mb-1">
+								<span class="font-weight-bold">
+									<span
+										class="d-inline-block rounded-circle mr-1"
+										style="width: 8px; height: 8px;"
+										[style.background]="item.cor">
+									</span>
+									{{ item.estado }}
+								</span>
+								<span class="text-muted">
+									<strong class="text-dark">{{ item.quantidade }}</strong> ({{ item.percentual.toFixed(1) }}%)
+								</span>
+							</div>
+							<div class="progress" style="height: 7px;">
+								<div
+									class="progress-bar"
+									[style.width.%]="item.percentual"
+									[style.background]="item.cor">
+								</div>
 							</div>
 						</div>
-					</div>
-				}
-			</div>
-		</section>
+					}
+				</div>
+			</section>
+		</div>
 	</div>
 
 	<!-- Pools de Memória JVM -->
-	<section class="detalhes-card" aria-label="Pools de Memória JVM">
-		<div class="card-header-row">
-			<div>
-				<h3 class="card-titulo">Pools de Memória da JVM</h3>
-				<p class="card-subtitulo">Detalhamento por região de memória Heap e Non-Heap (Metaspace, CodeCache, gerações GC)</p>
-			</div>
+	<section class="card shadow-sm mb-3" aria-label="Pools de Memória JVM">
+		<div class="card-header bg-white">
+			<h3 class="h6 font-weight-bold mb-0">Pools de Memória da JVM</h3>
+			<p class="small text-muted mb-0">Detalhamento por região de memória Heap e Non-Heap (Metaspace, CodeCache, gerações GC)</p>
 		</div>
 
-		@if (m.memoria.pools.length > 0) {
-			<div class="pools-grid">
-				@for (pool of m.memoria.pools; track pool.nome) {
-					<div class="pool-item">
-						<div class="pool-topo">
-							<strong class="pool-nome">{{ pool.nome }}</strong>
-							<span class="pool-tipo" [class.tipo-heap]="pool.tipo === 'HEAP'">
-								{{ pool.tipo }}
-							</span>
-						</div>
-						<div class="barra-trilha">
-							<div
-								class="barra-fill"
-								[class]="'barra-fill barra-' + nivelPorPercentual(pool.usoPercent, 75, 90)"
-								[style.width.%]="limitarPercentual(pool.usoPercent)">
+		<div class="card-body">
+			@if (m.memoria.pools.length > 0) {
+				<div class="row">
+					@for (pool of m.memoria.pools; track pool.nome) {
+						<div class="col-md-6 col-xl-4 mb-3">
+							<div class="border rounded p-3 bg-light h-100">
+								<div class="d-flex justify-content-between align-items-center mb-2">
+									<strong class="small">{{ pool.nome }}</strong>
+									<span class="badge" [class.badge-primary]="pool.tipo === 'HEAP'" [class.badge-secondary]="pool.tipo !== 'HEAP'">
+										{{ pool.tipo }}
+									</span>
+								</div>
+								<div class="progress mb-2" style="height: 7px;">
+									<div
+										class="progress-bar"
+										[class]="'progress-bar ' + classeBarraPorNivel(nivelPorPercentual(pool.usoPercent, 75, 90))"
+										[style.width.%]="limitarPercentual(pool.usoPercent)">
+									</div>
+								</div>
+								<div class="d-flex justify-content-between small text-muted">
+									<span>Usado: <strong class="text-dark">{{ formatarBytes(pool.usadoBytes) }}</strong></span>
+									<span>Máx: <strong class="text-dark">{{ formatarBytes(pool.maximoBytes) }}</strong></span>
+									<strong class="text-dark">{{ formatarPercentual(pool.usoPercent) }}</strong>
+								</div>
 							</div>
 						</div>
-						<div class="pool-meta">
-							<span>Usado: <strong>{{ formatarBytes(pool.usadoBytes) }}</strong></span>
-							<span>Máx: <strong>{{ formatarBytes(pool.maximoBytes) }}</strong></span>
-							<span><strong>{{ formatarPercentual(pool.usoPercent) }}</strong></span>
-						</div>
-					</div>
-				}
-			</div>
-		} @else {
-			<p class="texto-vazio">Nenhum pool de memória reportado pela JVM.</p>
-		}
+					}
+				</div>
+			} @else {
+				<p class="small text-muted text-center mb-0">Nenhum pool de memória reportado pela JVM.</p>
+			}
+		</div>
 	</section>
 } @else {
-	<div class="detalhes-card texto-vazio">
-		Aguardando dados de telemetria do servidor...
+	<div class="card shadow-sm">
+		<div class="card-body text-center text-muted">
+			Aguardando dados de telemetria do servidor...
+		</div>
 	</div>
 }
